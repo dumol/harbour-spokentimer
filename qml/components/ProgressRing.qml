@@ -37,7 +37,11 @@ Item {
     Canvas {
         id: canvas
 
+        property color color: Theme.highlightColor
+
         anchors.fill: parent
+
+        onColorChanged: requestPaint()
 
         onPaint: {
             var context = getContext("2d")
@@ -51,13 +55,8 @@ Item {
             context.arc(width / 2, height / 2, root._radius,
                         top + (1 - root.value) * 2 * Math.PI, top + 2 * Math.PI, false)
             context.lineWidth = root.lineWidth
-            context.strokeStyle = Theme.highlightColor
+            context.strokeStyle = color
             context.stroke()
         }
-    }
-
-    Connections {
-        target: Theme
-        onHighlightColorChanged: canvas.requestPaint()
     }
 }
