@@ -1,0 +1,145 @@
+import QtQuick 2.6
+import QtTest 1.1
+import "../qml/components"
+
+TestCase {
+    id: test
+
+    property double now: 0
+    property var said: []
+    // What nextAnnouncement was at each announcement.
+    property var named: []
+
+    name: "Countdown"
+
+    Countdown {
+        id: countdown
+        clock: function() { return test.now }
+        onAnnounce: {
+            test.said.push(elapsed / 1000)
+            test.named.push(countdown.nextAnnouncement / 1000)
+        }
+    }
+
+    function advance(seconds) {
+        now += seconds * 1000
+        countdown.tick()
+    }
+
+    function init() {
+        now = 1000000
+        countdown.duration = 120000
+        countdown.announceEvery = 60000
+        countdown.announceEnabled = true
+        countdown.reset()
+        said = []
+        named = []
+    }
+
+    function test_defaultRun() {
+        compare(countdown.format(countdown.remaining), "2:00")
+        countdown.start()
+        advance(59.999)
+        compare(said, [])
+        advance(0.001)
+        compare(said, [60])
+        compare(countdown.format(countdown.remaining), "1:00")
+        for (var i = 0; i < 59; i++) {
+            advance(1)
+        }
+        compare(said, [60])
+        compare(countdown.nextAnnouncement, 120000)
+        advance(1)
+        compare(said, [60, 120])
+        compare(countdown.running, false)
+        compare(countdown.done, true)
+    }
+
+    function test_saysTimePassedNotTimeLeft() {
+        countdown.duration = 210000
+        countdown.start()
+        for (var i = 0; i < 210; i++) {
+            advance(1)
+        }
+        compare(said, [60, 120, 180, 210])
+    }
+
+    function test_otherInterval() {
+        countdown.announceEvery = 45000
+        countdown.start()
+        for (var i = 0; i < 120; i++) {
+            advance(1)
+        }
+        compare(said, [45, 90, 120])
+        compare(named, said)
+    }
+
+    function test_format() {
+        compare(countdown.format(5000), "0:05")
+        compare(countdown.format(3599000), "59:59")
+        compare(countdown.format(3600000), "1:00:00")
+        compare(countdown.format(86399000), "23:59:59")
+    }
+
+    function test_pauseHoldsTime() {
+        countdown.start()
+        advance(30)
+        countdown.pause()
+        advance(500)
+        compare(countdown.remaining, 90000)
+        countdown.start()
+        advance(30)
+        countdown.pause()
+        countdown.start()
+        advance(1)
+        compare(said, [60])
+    }
+
+    function test_restartSpeaksAgain() {
+        countdown.start()
+        advance(60)
+        advance(60)
+        countdown.start()
+        compare(countdown.remaining, 120000)
+        advance(60)
+        compare(said, [60, 120, 60])
+    }
+
+    function test_resetWhileRunning() {
+        countdown.start()
+        advance(70)
+        countdown.reset()
+        compare(countdown.running, false)
+        compare(countdown.untouched, true)
+    }
+
+    function test_longGapSaysOnlyTheLatest() {
+        countdown.duration = 600000
+        countdown.start()
+        advance(185)
+        compare(said, [180])
+        advance(1000)
+        compare(said, [180, 600])
+    }
+
+    function test_announcementsOff() {
+        countdown.announceEnabled = false
+        countdown.start()
+        advance(60)
+        advance(60)
+        compare(said, [120])
+    }
+
+    function test_realClock() {
+        var original = countdown.clock
+        countdown.clock = function() { return Date.now() }
+        countdown.duration = 1000
+        countdown.announceEvery = 500
+        var begin = Date.now()
+        countdown.start()
+        tryCompare(countdown, "done", true, 1500)
+        verify(Math.abs(Date.now() - begin - 1000) < 200)
+        compare(said, [0.5, 1])
+        countdown.clock = original
+    }
+}

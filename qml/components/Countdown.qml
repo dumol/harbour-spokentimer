@@ -1,0 +1,98 @@
+import QtQuick 2.6
+
+// The countdown itself, without any user interface. Times are in milliseconds.
+Item {
+    id: root
+
+    property int duration: 120000
+    property bool announceEnabled: true
+    property int announceEvery: 60000
+
+    readonly property bool running: _running
+    readonly property int remaining: _remaining
+    readonly property bool done: _remaining === 0
+    readonly property bool untouched: !_running && _remaining === duration
+
+    // The time passed that will be announced next.
+    readonly property int nextAnnouncement: announceEnabled && announceEvery > 0
+                                            ? Math.min(duration, (_announced + 1) * announceEvery)
+                                            : duration
+
+    // Replaced by the tests.
+    property var clock: function() { return Date.now() }
+
+    property bool _running: false
+    property int _remaining: duration
+    property int _announced: 0
+    property double _endTime: 0
+
+    // Sent every announceEvery milliseconds, and once at the end with the
+    // full duration.
+    signal announce(int elapsed)
+
+    function start() {
+        if (_running || duration <= 0) {
+            return
+        }
+        if (done) {
+            reset()
+        }
+        _endTime = clock() + _remaining
+        _running = true
+    }
+
+    function pause() {
+        tick()
+        _running = false
+    }
+
+    function reset() {
+        _running = false
+        _announced = 0
+        _remaining = duration
+    }
+
+    // Works from the end time instead of counting ticks, so late ticks
+    // cannot make the countdown drift.
+    function tick() {
+        if (!_running) {
+            return
+        }
+        _remaining = Math.max(0, Math.min(duration, _endTime - clock()))
+        if (_remaining === 0) {
+            _running = false
+            announce(duration)
+        } else if (announceEnabled && announceEvery > 0) {
+            // After a long gap only the latest time is announced.
+            var count = Math.floor((duration - _remaining) / announceEvery)
+            if (count > _announced) {
+                // In this order, so that nextAnnouncement does not move on
+                // before the time it names has been announced.
+                announce(count * announceEvery)
+                _announced = count
+            }
+        }
+    }
+
+    // Such as "2:00", or "1:02:00" from one hour up.
+    function format(milliseconds) {
+        var seconds = Math.ceil(milliseconds / 1000)
+        var hours = Math.floor(seconds / 3600)
+        var minutes = Math.floor(seconds / 60) % 60
+        return (hours > 0 ? hours + ":" + _twoDigits(minutes) : minutes)
+                + ":" + _twoDigits(seconds % 60)
+    }
+
+    function _twoDigits(number) {
+        return (number < 10 ? "0" : "") + number
+    }
+
+    onDurationChanged: reset()
+
+    Timer {
+        interval: 33
+        repeat: true
+        running: root._running
+        onTriggered: root.tick()
+    }
+}

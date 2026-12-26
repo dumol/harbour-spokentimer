@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+X-Nemo-Application-Type=silica-qt5
+Icon=harbour-spokentimer
+Exec=sailfish-qml harbour-spokentimer
+Name=SpokenTimer
+
+[X-Sailjail]
+OrganizationName=harbour-spokentimer
+ApplicationName=harbour-spokentimer
+Permissions=Audio

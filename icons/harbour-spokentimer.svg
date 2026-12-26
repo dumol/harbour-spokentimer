@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="86" height="86" viewBox="0 0 86 86">
+  <defs>
+    <linearGradient id="base" gradientUnits="userSpaceOnUse" x1="12.8" y1="73.2" x2="73.2" y2="12.8">
+      <stop offset="0" stop-color="#4b2fa8"/>
+      <stop offset="1" stop-color="#9a6bf2"/>
+    </linearGradient>
+  </defs>
+  <!-- Sailfish base shape: a circle merged with a square corner, bottom left. -->
+  <path fill="url(#base)" d="M0.3 84.277V43C0.3 19.417 19.417 0.3 43 0.3S85.7 19.417 85.7 43 66.583 85.7 43 85.7H1.723C0.937 85.7 0.3 85.063 0.3 84.277z"/>
+  <!-- The dial, with the first quarter gone. -->
+  <circle cx="43" cy="43" r="32.025" fill="#f9f8d9" fill-opacity="0.95"/>
+  <path fill="#ffb03b" d="M43 43V10.975A32.025 32.025 0 0 1 75.025 43z"/>
+  <!-- A voice. -->
+  <g fill="none" stroke="#3a2470" stroke-width="6.5" stroke-linecap="round">
+    <path d="M25 39.5v7M34 33v20M43 26v34M52 33v20M61 39.5v7"/>
+  </g>
+</svg>
