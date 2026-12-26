@@ -1,0 +1,2 @@
+module Nemo.Configuration
+ConfigurationGroup 1.0 ConfigurationGroup.qml

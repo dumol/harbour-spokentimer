@@ -1,0 +1,120 @@
+import QtQuick 2.6
+import QtTest 1.1
+
+// Runs the whole app with the stand-ins in tests/stubs.
+Item {
+    id: root
+
+    property double now: 0
+
+    width: 540
+    height: 1300
+
+    Loader {
+        id: loader
+        anchors.fill: parent
+        source: "../qml/harbour-spokentimer.qml"
+    }
+
+    TestCase {
+        name: "App"
+        when: windowShown
+
+        property var app
+        property var page
+        property var countdown
+
+        function find(item, test) {
+            if (test(item)) {
+                return item
+            }
+            for (var i = 0; i < item.children.length; i++) {
+                var found = find(item.children[i], test)
+                if (found) {
+                    return found
+                }
+            }
+            return null
+        }
+
+        function withText(item, text) {
+            var found = find(item, function(child) {
+                return child.text === text && child.clicked !== undefined
+            })
+            verify(found, text)
+            return found
+        }
+
+        function initTestCase() {
+            compare(loader.status, Loader.Ready)
+            app = loader.item
+            page = app.pageStack.currentPage
+            countdown = page.countdown
+            countdown.clock = function() { return root.now }
+        }
+
+        function init() {
+            page.settings.duration = 120
+            page.settings.announceEnabled = true
+            page.settings.announceEvery = 60
+            countdown.reset()
+        }
+
+        function test_startPauseReset() {
+            mouseClick(withText(page, "Start"))
+            compare(countdown.running, true)
+            root.now += 30000
+            mouseClick(withText(page, "Pause"))
+            compare(countdown.running, false)
+            compare(countdown.format(countdown.remaining), "1:30")
+            withText(page, "Resume")
+            mouseClick(withText(page, "Reset"))
+            compare(countdown.format(countdown.remaining), "2:00")
+        }
+
+        function test_speaksAndFinishes() {
+            countdown.start()
+            root.now += 60000
+            tryCompare(page.announcer, "speaking", true)
+            compare(page.announcer._speakTime, 60)
+            tryCompare(page.announcer, "speaking", false)
+            root.now += 60000
+            tryCompare(countdown, "done", true)
+            compare(page.announcer._speakTime, 120)
+            withText(page, "Start")
+            tryCompare(page.announcer, "speaking", false)
+        }
+
+        function test_settings() {
+            withText(page, "Timer settings").clicked()
+            var dialog = app.pageStack.currentPage
+            compare(dialog.duration, 120)
+            var minutes = find(dialog, function(child) { return child.label === "Minutes" })
+            minutes.value = 0
+            compare(dialog.canAccept, false)
+            minutes.value = 5
+            compare(dialog.canAccept, true)
+            dialog.accept()
+            compare(app.pageStack.currentPage, page)
+            compare(page.settings.duration, 300)
+            compare(countdown.format(countdown.remaining), "5:00")
+        }
+
+        function test_settingsWaitWhileRunning() {
+            var item = withText(page, "Timer settings")
+            compare(item.enabled, true)
+            countdown.start()
+            compare(item.enabled, false)
+        }
+
+        function test_about() {
+            withText(page, "About").clicked()
+            verify(app.pageStack.currentPage !== page)
+            app.pageStack.pop()
+        }
+
+        function test_cover() {
+            verify(find(app.coverItem, function(child) { return child.text === "2:00" }))
+        }
+    }
+}

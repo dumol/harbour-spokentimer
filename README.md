@@ -9,7 +9,11 @@ Written in pure QML.
 
     sfdk build
 
-Run the tests with `qmltestrunner -input tests`.
+Run the tests with `qmltestrunner -import tests/stubs -input tests`.
+
+Every push is also tested and built on
+[GitHub](https://github.com/dumol/harbour-spokentimer/actions), where the RPM
+can be downloaded.
 
 ## Credits
 
