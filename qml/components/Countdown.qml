@@ -18,6 +18,12 @@ Item {
                                             ? Math.min(duration, (_announced + 1) * announceEvery)
                                             : duration
 
+    readonly property int untilAnnouncement: nextAnnouncement - (duration - _remaining)
+
+    // Whether someone is looking at the ring, which then moves smoothly.
+    // Otherwise the time changes once a second, to save power.
+    property bool watched: true
+
     // Replaced by the tests.
     property var clock: function() { return Date.now() }
 
@@ -88,9 +94,12 @@ Item {
     }
 
     onDurationChanged: reset()
+    onWatchedChanged: tick()
 
     Timer {
-        interval: 33
+        // Once a second, just when the time shown changes. Announcements are
+        // due at whole seconds too, so they are not late.
+        interval: root.watched ? 33 : root._remaining % 1000 || 1000
         repeat: true
         running: root._running
         onTriggered: root.tick()
