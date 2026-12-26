@@ -9,6 +9,9 @@ import "pages"
 ApplicationWindow {
     id: app
 
+    // False in the background, and when the screen is off.
+    property bool watched: Qt.application.active
+
     // Saved between launches. All times are in whole seconds.
     ConfigurationGroup {
         id: appSettings
@@ -26,6 +29,7 @@ ApplicationWindow {
         duration: appSettings.duration * 1000
         announceEnabled: appSettings.announceEnabled
         announceEvery: appSettings.announceEvery * 1000
+        watched: app.watched
 
         onAnnounce: mainAnnouncer.say(elapsed / 1000)
     }
@@ -35,15 +39,14 @@ ApplicationWindow {
         upcoming: mainCountdown.nextAnnouncement / 1000
     }
 
-    // Stops the device from suspending, so it speaks on time even when
-    // the app is in the background or the screen has been switched off.
-    KeepAlive {
-        enabled: mainCountdown.running || mainAnnouncer.speaking
+    SuspendControl {
+        countdown: mainCountdown
+        speaking: mainAnnouncer.speaking
     }
 
     // Keeps the screen on while the countdown is being watched.
     DisplayBlanking {
-        preventBlanking: mainCountdown.running && Qt.application.active
+        preventBlanking: mainCountdown.running && app.watched
     }
 
     initialPage: Component {

@@ -130,6 +130,26 @@ TestCase {
         compare(said, [120])
     }
 
+    function test_oncePerSecondWhenNotWatched() {
+        var original = countdown.clock
+        var ticks = 0
+        countdown.clock = function() {
+            ticks++
+            return Date.now()
+        }
+        countdown.duration = 3000
+        countdown.announceEvery = 1000
+        countdown.watched = false
+        var begin = Date.now()
+        countdown.start()
+        tryCompare(countdown, "done", true, 4000)
+        verify(Math.abs(Date.now() - begin - 3000) < 200)
+        compare(said, [1, 2, 3])
+        verify(ticks < 12, ticks)
+        countdown.watched = true
+        countdown.clock = original
+    }
+
     function test_realClock() {
         var original = countdown.clock
         countdown.clock = function() { return Date.now() }

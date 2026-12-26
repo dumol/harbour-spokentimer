@@ -54,6 +54,7 @@ Item {
         }
 
         function init() {
+            app.watched = true
             page.settings.duration = 120
             page.settings.announceEnabled = true
             page.settings.announceEvery = 60
@@ -82,6 +83,16 @@ Item {
             tryCompare(countdown, "done", true)
             compare(page.announcer._speakTime, 120)
             withText(page, "Start")
+            tryCompare(page.announcer, "speaking", false)
+        }
+
+        function test_speaksInTheBackground() {
+            countdown.start()
+            app.watched = false
+            compare(countdown.watched, false)
+            root.now += 60000
+            tryCompare(page.announcer, "speaking", true)
+            compare(page.announcer._speakTime, 60)
             tryCompare(page.announcer, "speaking", false)
         }
 

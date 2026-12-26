@@ -1,3 +1,4 @@
 module Nemo.KeepAlive
 KeepAlive 1.2 KeepAlive.qml
 DisplayBlanking 1.2 DisplayBlanking.qml
+BackgroundJob 1.2 BackgroundJob.qml
