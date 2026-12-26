@@ -18,6 +18,11 @@ Item {
     // The time that will be said next, so that its words can load early.
     property int upcoming: 0
 
+    // Sent when a time starts to be said, or could not be said because the
+    // system did not let the app play, such as during a call.
+    signal said()
+    signal lost(int time)
+
     // The silence, and at most "20 3 hours 50 9 minutes 50 9 seconds".
     readonly property int _playerCount: 10
 
@@ -124,6 +129,7 @@ Item {
     function _silenceEnded() {
         if (speaking && _next === 1) {
             giveUpTimer.stop()
+            said()
             _wordTime = Date.now()
             _playNext()
         }
@@ -141,6 +147,15 @@ Item {
         _next++
         wordTimer.interval = Math.max(1, _wordTime - Date.now())
         wordTimer.restart()
+    }
+
+    function _giveUp() {
+        if (_next === 1) {
+            // Otherwise it would still be waiting to play.
+            _players[0].stop()
+        }
+        lost(_speakTime)
+        _finish()
     }
 
     function _finish() {
@@ -192,7 +207,7 @@ Item {
     Timer {
         id: giveUpTimer
         interval: 4000
-        onTriggered: root._finish()
+        onTriggered: root._giveUp()
     }
 
     Component {

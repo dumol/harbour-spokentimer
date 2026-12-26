@@ -1,6 +1,6 @@
 Name:       harbour-spokentimer
 Summary:    Countdown timer that says the time out loud
-Version:    0.5.5
+Version:    0.5.8
 Release:    1
 License:    MIT
 BuildArch:  noarch
@@ -10,6 +10,7 @@ Requires:   sailfishsilica-qt5 >= 0.10.9
 Requires:   libsailfishapp-launcher
 Requires:   libkeepalive
 Requires:   nemo-qml-plugin-configuration-qt5
+Requires:   nemo-qml-plugin-notifications-qt5
 Requires:   qt5-qtdeclarative-import-multimedia
 
 %description
