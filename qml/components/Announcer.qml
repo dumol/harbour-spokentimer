@@ -15,11 +15,11 @@ Item {
 
     property bool speaking: false
 
-    // The time that will be said next, so that its words can load early.
-    property int upcoming: 0
-
     // Must not jump when the clock of the device is changed.
     property var clock: function() { return Date.now() }
+
+    // The time that will be said next, so that its words can load early.
+    property int upcoming: 0
 
     // The silence, and at most "20 3 hours 50 9 minutes 50 9 seconds".
     readonly property int _playerCount: 10
