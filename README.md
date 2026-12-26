@@ -12,8 +12,10 @@ Written in pure QML.
 Run the tests with `qmltestrunner -import tests/stubs -input tests`.
 
 Every push is also tested and built on
-[GitHub](https://github.com/dumol/harbour-spokentimer/actions), where the RPM
-can be downloaded.
+[GitHub](https://github.com/dumol/harbour-spokentimer/actions). When the version
+in the spec file changes on `main`, a
+[release](https://github.com/dumol/harbour-spokentimer/releases) with the RPM
+is published automatically.
 
 ## Credits
 

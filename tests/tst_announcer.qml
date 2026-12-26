@@ -16,6 +16,18 @@ Item {
         signalName: "speakingChanged"
     }
 
+    SignalSpy {
+        id: saidSpy
+        target: announcer
+        signalName: "said"
+    }
+
+    SignalSpy {
+        id: lostSpy
+        target: announcer
+        signalName: "lost"
+    }
+
     TestCase {
         name: "Announcer"
         when: windowShown
@@ -35,8 +47,18 @@ Item {
             }, 0)
         }
 
+        function block(blocked) {
+            announcer._players.forEach(function(player) { player.blocked = blocked })
+        }
+
+        function init() {
+            saidSpy.clear()
+            lostSpy.clear()
+        }
+
         function cleanup() {
             announcer._players.forEach(function(player) { player.stuck = false })
+            block(false)
             tryCompare(announcer, "speaking", false, 10000)
             announcer.upcoming = 60
             tryCompare(announcer, "_loadedTime", 60, 5000)
@@ -51,6 +73,30 @@ Item {
             compare(words(3600), "1 hour")
             compare(words(3661), "1 hour 1 minute 1 second")
             compare(words(23 * 3600 + 59 * 60 + 59), "20 3 hours 50 9 minutes 50 9 seconds")
+        }
+
+        function test_reportsWhatIsSaid() {
+            announcer.say(60)
+            tryCompare(announcer, "speaking", false, 10000)
+            compare(saidSpy.count, 1)
+            compare(lostSpy.count, 0)
+        }
+
+        function test_reportsWhatIsLost() {
+            var before = interruptions()
+            block(true)
+            announcer.say(60)
+            tryCompare(announcer, "speaking", false, 10000)
+            compare(saidSpy.count, 0)
+            compare(lostSpy.count, 1)
+            compare(lostSpy.signalArguments[0][0], 60)
+            // The next one is said, once the system allows it.
+            block(false)
+            announcer.say(60)
+            tryCompare(announcer, "speaking", false, 10000)
+            compare(saidSpy.count, 1)
+            compare(lostSpy.count, 1)
+            compare(interruptions(), before)
         }
 
         function test_everyWordHasALength() {

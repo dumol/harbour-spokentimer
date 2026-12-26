@@ -68,3 +68,35 @@ jobs:
           path: build/RPMS/noarch/*.rpm
           archive: false
           if-no-files-found: error
+
+  # Publishes a release when main gets a version that has none yet.
+  release:
+    needs: rpm
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency: release
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: rpms
+          merge-multiple: true
+      - name: Publish the release, unless it exists
+        run: |
+          version=$(sed -n 's/^Version: *//p' rpm/harbour-spokentimer.spec)
+          releases=$(gh release list --limit 1000 --json tagName --jq '.[].tagName')
+          if grep -qxF "v$version" <<< "$releases"; then
+            echo "Version $version is already released."
+            exit
+          fi
+          gh release create "v$version" rpms/*.rpm \
+            --target "$GITHUB_SHA" \
+            --title "SpokenTimer $version" \
+            --notes "The package works on all device architectures." \
+            --generate-notes

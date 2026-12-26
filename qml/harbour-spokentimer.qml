@@ -36,12 +36,21 @@ ApplicationWindow {
         watched: app.watched
 
         onAnnounce: mainAnnouncer.say(elapsed / 1000)
+        onRewound: lostNotices.clear()
     }
 
     Announcer {
         id: mainAnnouncer
         clock: steadyClock.now
         upcoming: mainCountdown.nextAnnouncement / 1000
+        onSaid: lostNotices.said()
+        onLost: lostNotices.lost(time)
+    }
+
+    LostNotices {
+        id: lostNotices
+        countdown: mainCountdown
+        onClicked: app.activate()
     }
 
     SuspendControl {
