@@ -16,6 +16,18 @@ Item {
         signalName: "speakingChanged"
     }
 
+    SignalSpy {
+        id: saidSpy
+        target: announcer
+        signalName: "said"
+    }
+
+    SignalSpy {
+        id: lostSpy
+        target: announcer
+        signalName: "lost"
+    }
+
     TestCase {
         name: "Announcer"
         when: windowShown
@@ -39,10 +51,14 @@ Item {
             announcer._players.forEach(function(player) { player.blocked = blocked })
         }
 
+        function init() {
+            saidSpy.clear()
+            lostSpy.clear()
+        }
+
         function cleanup() {
             announcer._players.forEach(function(player) { player.stuck = false })
             block(false)
-            announcer.retryInterval = 5000
             tryCompare(announcer, "speaking", false, 10000)
             announcer.upcoming = 60
             tryCompare(announcer, "_loadedTime", 60, 5000)
@@ -57,6 +73,30 @@ Item {
             compare(words(3600), "1 hour")
             compare(words(3661), "1 hour 1 minute 1 second")
             compare(words(23 * 3600 + 59 * 60 + 59), "20 3 hours 50 9 minutes 50 9 seconds")
+        }
+
+        function test_reportsWhatIsSaid() {
+            announcer.say(60)
+            tryCompare(announcer, "speaking", false, 10000)
+            compare(saidSpy.count, 1)
+            compare(lostSpy.count, 0)
+        }
+
+        function test_reportsWhatIsLost() {
+            var before = interruptions()
+            block(true)
+            announcer.say(60)
+            tryCompare(announcer, "speaking", false, 10000)
+            compare(saidSpy.count, 0)
+            compare(lostSpy.count, 1)
+            compare(lostSpy.signalArguments[0][0], 60)
+            // The next one is said, once the system allows it.
+            block(false)
+            announcer.say(60)
+            tryCompare(announcer, "speaking", false, 10000)
+            compare(saidSpy.count, 1)
+            compare(lostSpy.count, 1)
+            compare(interruptions(), before)
         }
 
         function test_everyWordHasALength() {
@@ -94,58 +134,6 @@ Item {
             compare(loadedWords(), "silence 2 minutes")
             tryCompare(announcer, "speaking", false)
             compare(interruptions(), 0)
-        }
-
-        function test_saysItOnceTheSystemAllows() {
-            announcer.retryInterval = 200
-            block(true)
-            announcer.say(120, true)
-            tryCompare(announcer, "_retrying", true, 5000)
-            wait(1000)
-            compare(announcer.speaking, true)
-            compare(announcer._next, 1)
-            block(false)
-            tryVerify(function() { return announcer._next === 3 })
-            compare(loadedWords(), "silence 2 minutes")
-            tryCompare(announcer, "speaking", false)
-            compare(interruptions(), 0)
-        }
-
-        function test_dropsAnOrdinaryTimeAfterAWhile() {
-            announcer.retryInterval = 5000
-            block(true)
-            announcer.say(60)
-            compare(announcer._retriesLeft, 6)
-            announcer._retriesLeft = 1
-            tryCompare(announcer, "_retrying", true, 5000)
-            compare(announcer.speaking, true)
-            tryCompare(announcer, "speaking", false, 6000)
-            compare(announcer._retrying, false)
-        }
-
-        function test_newTimeReplacesTheBlockedOne() {
-            block(true)
-            announcer.say(60)
-            tryCompare(announcer, "_retrying", true, 5000)
-            announcer.say(120, true)
-            compare(announcer._speakTime, 120)
-            compare(announcer._retrying, false)
-            block(false)
-            tryVerify(function() { return announcer._next === 3 })
-            compare(loadedWords(), "silence 2 minutes")
-            tryCompare(announcer, "speaking", false)
-            compare(interruptions(), 0)
-        }
-
-        function test_forgets() {
-            block(true)
-            announcer.say(120, true)
-            tryCompare(announcer, "_retrying", true, 5000)
-            announcer.forget()
-            compare(announcer.speaking, false)
-            block(false)
-            wait(500)
-            compare(announcer.speaking, false)
         }
 
         function test_givesUpWhenItCannotPlay() {

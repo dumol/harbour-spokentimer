@@ -61,6 +61,26 @@ Item {
             countdown.reset()
         }
 
+        function cleanup() {
+            block(false)
+            tryCompare(page.announcer, "speaking", false, 10000)
+        }
+
+        function block(blocked) {
+            page.announcer._players.forEach(function(player) { player.blocked = blocked })
+        }
+
+        function notices() {
+            return find(app, function(child) { return child.endNotice !== undefined })
+        }
+
+        // Lets time pass until the next announcement has been said or lost.
+        function passTime(milliseconds) {
+            root.now += milliseconds
+            tryCompare(page.announcer, "speaking", true)
+            tryCompare(page.announcer, "speaking", false, 10000)
+        }
+
         function test_startPauseReset() {
             mouseClick(withText(page, "Start"))
             compare(countdown.running, true)
@@ -96,18 +116,69 @@ Item {
             tryCompare(page.announcer, "speaking", false)
         }
 
-        function test_missedEndIsSaidLater() {
-            var players = page.announcer._players
-            players.forEach(function(player) { player.blocked = true })
+        function test_noticesDuringACall() {
+            var first = notices().firstNotice
+            var end = notices().endNotice
+            var published = first.published
+            page.settings.duration = 180
+            block(true)
             countdown.start()
-            root.now += 120000
-            tryCompare(countdown, "done", true)
-            tryCompare(page.announcer, "_retrying", true, 5000)
-            verify(page.announcer._retriesLeft > 100)
-            // Starting again makes it out of date.
+            passTime(60000)
+            compare(first.shown, true)
+            compare(first.summary, "1:00 passed")
+            compare(end.shown, false)
+            // Only the first one and the end are worth a notification.
+            passTime(60000)
+            compare(first.published, published + 1)
+            compare(first.summary, "1:00 passed")
+            passTime(60000)
+            compare(first.published, published + 1)
+            compare(end.shown, true)
+            compare(end.body, "3:00 passed")
+            var activated = app.activated
+            end.clicked()
+            compare(app.activated, activated + 1)
+            countdown.start()
+            compare(first.shown, false)
+            compare(end.shown, false)
+        }
+
+        function test_callEndsInTime() {
+            var first = notices().firstNotice
+            var end = notices().endNotice
+            block(true)
+            countdown.start()
+            passTime(60000)
+            compare(first.shown, true)
+            block(false)
+            passTime(60000)
+            compare(countdown.done, true)
+            compare(end.shown, false)
+        }
+
+        function test_eachCallHasAFirstNotice() {
+            var first = notices().firstNotice
+            page.settings.duration = 300
+            countdown.start()
+            block(true)
+            passTime(60000)
+            compare(first.summary, "1:00 passed")
+            block(false)
+            passTime(60000)
+            block(true)
+            passTime(60000)
+            compare(first.summary, "3:00 passed")
+        }
+
+        function test_noNoticeAfterReset() {
+            var first = notices().firstNotice
+            block(true)
+            countdown.start()
+            root.now += 60000
+            tryCompare(page.announcer, "speaking", true)
             countdown.reset()
-            compare(page.announcer.speaking, false)
-            players.forEach(function(player) { player.blocked = false })
+            tryCompare(page.announcer, "speaking", false, 10000)
+            compare(first.shown, false)
         }
 
         function test_settings() {

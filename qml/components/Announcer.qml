@@ -18,9 +18,10 @@ Item {
     // The time that will be said next, so that its words can load early.
     property int upcoming: 0
 
-    // How often to try again, in milliseconds, when the system does not let the
-    // app play, such as during a call.
-    property int retryInterval: 5000
+    // Sent when a time starts to be said, or could not be said because the
+    // system did not let the app play, such as during a call.
+    signal said()
+    signal lost(int time)
 
     // The silence, and at most "20 3 hours 50 9 minutes 50 9 seconds".
     readonly property int _playerCount: 10
@@ -33,10 +34,6 @@ Item {
     property int _speakTime: -1
     // Said after the current time, if say() was called while speaking.
     property int _queuedTime: -1
-    property bool _queuedFinal: false
-    // How many more times to try, and whether that has begun.
-    property int _retriesLeft: 0
-    property bool _retrying: false
     // The time whose words are loaded and have not been played.
     property int _loadedTime: -1
     property double _loadStart: 0
@@ -44,33 +41,15 @@ Item {
     // When the current word should have started.
     property double _wordTime: 0
 
-    // If the system does not let the app play, the last time of a countdown is
-    // said as soon as it does, within an hour. Any other time is only said up
-    // to about half a minute late, because it would be misleading after that.
-    function say(time, isFinal) {
-        if (_retrying) {
-            // The new time replaces the one that could not be said.
-            forget()
-        }
+    function say(time) {
         if (speaking) {
             _queuedTime = time
-            _queuedFinal = isFinal === true
             return
         }
         speaking = true
         _speakTime = time
-        _retriesLeft = Math.round((isFinal ? 3600000 : 30000) / retryInterval)
         giveUpTimer.restart()
         _prepare()
-    }
-
-    // Stops trying to say what could not be said so far.
-    function forget() {
-        _queuedTime = -1
-        _retriesLeft = 0
-        if (_retrying) {
-            _finish()
-        }
     }
 
     function wordsFor(time) {
@@ -150,8 +129,7 @@ Item {
     function _silenceEnded() {
         if (speaking && _next === 1) {
             giveUpTimer.stop()
-            retryTimer.stop()
-            _retrying = false
+            said()
             _wordTime = Date.now()
             _playNext()
         }
@@ -171,33 +149,25 @@ Item {
         wordTimer.restart()
     }
 
-    // Called when the silence has not been played.
-    function _playLater() {
-        if (_next === 1 && _retriesLeft > 0 && _queuedTime < 0) {
-            _retrying = true
-            _retriesLeft--
-            retryTimer.restart()
-            _players[0].play()
-        } else {
-            _finish()
+    function _giveUp() {
+        if (_next === 1) {
+            // Otherwise it would still be waiting to play.
+            _players[0].stop()
         }
+        lost(_speakTime)
+        _finish()
     }
 
     function _finish() {
         wordTimer.stop()
         endTimer.stop()
         giveUpTimer.stop()
-        retryTimer.stop()
-        if (_retrying) {
-            _retrying = false
-            _players[0].stop()
-        }
         _loadedTime = -1
         speaking = false
         if (_queuedTime >= 0) {
             var time = _queuedTime
             _queuedTime = -1
-            say(time, _queuedFinal)
+            say(time)
         } else {
             _prepare()
         }
@@ -237,13 +207,7 @@ Item {
     Timer {
         id: giveUpTimer
         interval: 4000
-        onTriggered: root._playLater()
-    }
-
-    Timer {
-        id: retryTimer
-        interval: root.retryInterval
-        onTriggered: root._playLater()
+        onTriggered: root._giveUp()
     }
 
     Component {

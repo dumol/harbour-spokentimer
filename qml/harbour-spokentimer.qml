@@ -31,13 +31,21 @@ ApplicationWindow {
         announceEvery: appSettings.announceEvery * 1000
         watched: app.watched
 
-        onAnnounce: mainAnnouncer.say(elapsed / 1000, done)
-        onRewound: mainAnnouncer.forget()
+        onAnnounce: mainAnnouncer.say(elapsed / 1000)
+        onRewound: lostNotices.clear()
     }
 
     Announcer {
         id: mainAnnouncer
         upcoming: mainCountdown.nextAnnouncement / 1000
+        onSaid: lostNotices.said()
+        onLost: lostNotices.lost(time)
+    }
+
+    LostNotices {
+        id: lostNotices
+        countdown: mainCountdown
+        onClicked: app.activate()
     }
 
     SuspendControl {

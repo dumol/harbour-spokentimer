@@ -8,8 +8,15 @@ Item {
     readonly property alias pageStack: stack
     readonly property alias coverItem: coverLoader.item
 
+    // For the tests.
+    property int activated: 0
+
     width: 540
     height: 1300
+
+    function activate() {
+        activated++
+    }
 
     PageStack {
         id: stack
