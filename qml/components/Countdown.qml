@@ -18,6 +18,8 @@ Item {
                                             ? Math.min(duration, (_announced + 1) * announceEvery)
                                             : duration
 
+    readonly property int untilAnnouncement: nextAnnouncement - (duration - _remaining)
+
     // Whether someone is looking at the ring, which then moves smoothly.
     // Otherwise the time changes once a second, to save power.
     property bool watched: true
