@@ -35,8 +35,14 @@ Item {
             }, 0)
         }
 
+        function block(blocked) {
+            announcer._players.forEach(function(player) { player.blocked = blocked })
+        }
+
         function cleanup() {
             announcer._players.forEach(function(player) { player.stuck = false })
+            block(false)
+            announcer.retryInterval = 5000
             tryCompare(announcer, "speaking", false, 10000)
             announcer.upcoming = 60
             tryCompare(announcer, "_loadedTime", 60, 5000)
@@ -88,6 +94,58 @@ Item {
             compare(loadedWords(), "silence 2 minutes")
             tryCompare(announcer, "speaking", false)
             compare(interruptions(), 0)
+        }
+
+        function test_saysItOnceTheSystemAllows() {
+            announcer.retryInterval = 200
+            block(true)
+            announcer.say(120, true)
+            tryCompare(announcer, "_retrying", true, 5000)
+            wait(1000)
+            compare(announcer.speaking, true)
+            compare(announcer._next, 1)
+            block(false)
+            tryVerify(function() { return announcer._next === 3 })
+            compare(loadedWords(), "silence 2 minutes")
+            tryCompare(announcer, "speaking", false)
+            compare(interruptions(), 0)
+        }
+
+        function test_dropsAnOrdinaryTimeAfterAWhile() {
+            announcer.retryInterval = 5000
+            block(true)
+            announcer.say(60)
+            compare(announcer._retriesLeft, 6)
+            announcer._retriesLeft = 1
+            tryCompare(announcer, "_retrying", true, 5000)
+            compare(announcer.speaking, true)
+            tryCompare(announcer, "speaking", false, 6000)
+            compare(announcer._retrying, false)
+        }
+
+        function test_newTimeReplacesTheBlockedOne() {
+            block(true)
+            announcer.say(60)
+            tryCompare(announcer, "_retrying", true, 5000)
+            announcer.say(120, true)
+            compare(announcer._speakTime, 120)
+            compare(announcer._retrying, false)
+            block(false)
+            tryVerify(function() { return announcer._next === 3 })
+            compare(loadedWords(), "silence 2 minutes")
+            tryCompare(announcer, "speaking", false)
+            compare(interruptions(), 0)
+        }
+
+        function test_forgets() {
+            block(true)
+            announcer.say(120, true)
+            tryCompare(announcer, "_retrying", true, 5000)
+            announcer.forget()
+            compare(announcer.speaking, false)
+            block(false)
+            wait(500)
+            compare(announcer.speaking, false)
         }
 
         function test_givesUpWhenItCannotPlay() {

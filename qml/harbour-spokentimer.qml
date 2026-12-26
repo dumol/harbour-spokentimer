@@ -31,7 +31,8 @@ ApplicationWindow {
         announceEvery: appSettings.announceEvery * 1000
         watched: app.watched
 
-        onAnnounce: mainAnnouncer.say(elapsed / 1000)
+        onAnnounce: mainAnnouncer.say(elapsed / 1000, done)
+        onRewound: mainAnnouncer.forget()
     }
 
     Announcer {

@@ -36,6 +36,9 @@ Item {
     // full duration.
     signal announce(int elapsed)
 
+    // Sent when the countdown goes back to its beginning.
+    signal rewound()
+
     function start() {
         if (_running || duration <= 0) {
             return
@@ -56,6 +59,7 @@ Item {
         _running = false
         _announced = 0
         _remaining = duration
+        rewound()
     }
 
     // Works from the end time instead of counting ticks, so late ticks

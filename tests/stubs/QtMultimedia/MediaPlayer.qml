@@ -10,15 +10,28 @@ Item {
     property int status: MediaPlayer.NoMedia
     // For the tests: whether loading finishes, and what went wrong.
     property bool stuck: false
+    // Whether the system does not let the app play, such as during a call.
+    property bool blocked: false
     property int interruptions: 0
 
     function play() {
-        if (status !== MediaPlayer.Loaded) {
+        if (status !== MediaPlayer.Loaded && status !== MediaPlayer.Stalled) {
             interruptions++
+            return
+        }
+        if (blocked) {
+            status = MediaPlayer.Stalled
             return
         }
         status = MediaPlayer.Buffered
         playTimer.start()
+    }
+
+    function stop() {
+        playTimer.stop()
+        if (status !== MediaPlayer.EndOfMedia) {
+            status = MediaPlayer.Loaded
+        }
     }
 
     onSourceChanged: {

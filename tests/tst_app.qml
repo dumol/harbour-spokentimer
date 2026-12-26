@@ -96,6 +96,20 @@ Item {
             tryCompare(page.announcer, "speaking", false)
         }
 
+        function test_missedEndIsSaidLater() {
+            var players = page.announcer._players
+            players.forEach(function(player) { player.blocked = true })
+            countdown.start()
+            root.now += 120000
+            tryCompare(countdown, "done", true)
+            tryCompare(page.announcer, "_retrying", true, 5000)
+            verify(page.announcer._retriesLeft > 100)
+            // Starting again makes it out of date.
+            countdown.reset()
+            compare(page.announcer.speaking, false)
+            players.forEach(function(player) { player.blocked = false })
+        }
+
         function test_settings() {
             withText(page, "Timer settings").clicked()
             var dialog = app.pageStack.currentPage
