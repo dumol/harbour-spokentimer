@@ -87,13 +87,24 @@ Item {
         }
 
         function test_speaksInTheBackground() {
+            var keepAlive = null
+            for (var i = 0; i < app.data.length; i++) {
+                if (app.data[i].objectName === "keepAlive") {
+                    keepAlive = app.data[i]
+                }
+            }
+            compare(keepAlive.enabled, false)
             countdown.start()
             app.watched = false
             compare(countdown.watched, false)
+            // Long enough for a few of the slower updates.
+            wait(2500)
+            compare(keepAlive.enabled, true)
             root.now += 60000
             tryCompare(page.announcer, "speaking", true)
             compare(page.announcer._speakTime, 60)
             tryCompare(page.announcer, "speaking", false)
+            compare(keepAlive.enabled, true)
         }
 
         function test_settings() {

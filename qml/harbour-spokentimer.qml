@@ -39,9 +39,11 @@ ApplicationWindow {
         upcoming: mainCountdown.nextAnnouncement / 1000
     }
 
-    SuspendControl {
-        countdown: mainCountdown
-        speaking: mainAnnouncer.speaking
+    // Stops the device from suspending, so it speaks on time even when
+    // the app is in the background or the screen has been switched off.
+    KeepAlive {
+        objectName: "keepAlive"
+        enabled: mainCountdown.running || mainAnnouncer.speaking
     }
 
     // Keeps the screen on while the countdown is being watched.
