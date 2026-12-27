@@ -35,6 +35,10 @@ TENS = {20: "twenty", 30: "thirty", 40: "forty", 50: "fifty"}
 class John:
     """A voice for Piper, which tells where each sound begins."""
 
+    # Without random variation every recording sounds alike. But a long "s" or "f"
+    # then turns into a metallic buzz, so words with one get the usual amount.
+    NOISE = 0.667
+
     def __init__(self, path):
         from piper_tts import PiperVoice
         self.voice = PiperVoice.load(path, include_alignments=True)
@@ -42,7 +46,6 @@ class John:
 
     def say(self, phrase, speed=1.15, noise=0.0):
         from piper_tts import SynthesisConfig
-        # By default without random variation, so that every recording sounds alike.
         config = SynthesisConfig(length_scale=speed, noise_scale=noise, noise_w_scale=0.0)
         chunk, = self.voice.synthesize(phrase, config, include_alignments=True)
         return chunk.audio_float_array, chunk.phoneme_alignments
@@ -60,12 +63,12 @@ class John:
             position += part.num_samples
         raise ValueError(phrase)
 
-    def split_before_s(self, phrase):
+    def split_before_s(self, phrase, noise=0.0):
         """Like split, but cuts at the quietest point just before the second word.
 
         An "s" fades in early, so cutting in the middle would lose its beginning.
         """
-        first, second = self.split(phrase)
+        first, second = self.split(phrase, noise=noise)
         sound = np.concatenate([first, second])
         step = self.rate // 100
         starts = range(len(first) - 12 * step, len(first), step // 2)
@@ -74,17 +77,17 @@ class John:
 
     def words(self):
         for number in range(1, 20):
-            yield str(number), self.split("%d minute%s." % (number, "" if number == 1 else "s"))[0]
+            yield str(number), self.split("%d minute%s." % (number, "" if number == 1 else "s"),
+                                          noise=self.NOISE if number in (6, 7) else 0.0)[0]
         # Cut from "40 minutes", "forty" is easily heard as "fourteen" once joined.
         for number, word in TENS.items():
             yield str(number), self.split(word + " one.", speed=1.0)[0]
-        yield "second", self.split_before_s("1 second.")[1]
-        yield "seconds", self.split_before_s("5 seconds.")[1]
+        yield "second", self.split_before_s("1 second.", self.NOISE)[1]
+        yield "seconds", self.split_before_s("5 seconds.", self.NOISE)[1]
         for unit in ("minute", "hour"):
             yield unit, self.split("1 %s." % unit)[1]
-            yield unit + "s", self.split("5 %ss." % unit)[1]
-        # Without any noise, the "f" turns into a metallic buzz.
-        yield "left", self.split("5 minutes left.", gap=1, noise=0.667)[1]
+            yield unit + "s", self.split("5 %ss." % unit, noise=self.NOISE)[1]
+        yield "left", self.split("5 minutes left.", gap=1, noise=self.NOISE)[1]
         yield "time-is-up", self.say("Time is up!")[0]
 
 
