@@ -40,16 +40,16 @@ class John:
         self.voice = PiperVoice.load(path, include_alignments=True)
         self.rate = self.voice.config.sample_rate
 
-    def say(self, phrase, speed=1.15):
+    def say(self, phrase, speed=1.15, noise=0.0):
         from piper_tts import SynthesisConfig
-        # No random variation, so that every recording sounds alike.
-        config = SynthesisConfig(length_scale=speed, noise_scale=0.0, noise_w_scale=0.0)
+        # By default without random variation, so that every recording sounds alike.
+        config = SynthesisConfig(length_scale=speed, noise_scale=noise, noise_w_scale=0.0)
         chunk, = self.voice.synthesize(phrase, config, include_alignments=True)
         return chunk.audio_float_array, chunk.phoneme_alignments
 
-    def split(self, phrase, speed=1.15, gap=0):
+    def split(self, phrase, speed=1.15, gap=0, noise=0.0):
         """Cuts a phrase in two between words, by default the first two."""
-        sound, parts = self.say(phrase, speed)
+        sound, parts = self.say(phrase, speed, noise)
         position = 0
         for part in parts:
             if part.phoneme == " ":
@@ -83,7 +83,8 @@ class John:
         for unit in ("minute", "hour"):
             yield unit, self.split("1 %s." % unit)[1]
             yield unit + "s", self.split("5 %ss." % unit)[1]
-        yield "left", self.split("5 minutes left.", gap=1)[1]
+        # Without any noise, the "f" turns into a metallic buzz.
+        yield "left", self.split("5 minutes left.", gap=1, noise=0.667)[1]
         yield "time-is-up", self.say("Time is up!")[0]
 
 

@@ -62,7 +62,7 @@ var lengths = {
         "9": 514,
         "hour": 367,
         "hours": 568,
-        "left": 474,
+        "left": 464,
         "minute": 481,
         "minutes": 614,
         "second": 577,
