@@ -63,12 +63,12 @@ class John:
             position += part.num_samples
         raise ValueError(phrase)
 
-    def split_before_s(self, phrase, noise=0.0):
+    def split_at_quietest(self, phrase, speed=1.15, noise=0.0):
         """Like split, but cuts at the quietest point just before the second word.
 
         An "s" fades in early, so cutting in the middle would lose its beginning.
         """
-        first, second = self.split(phrase, noise=noise)
+        first, second = self.split(phrase, speed, noise=noise)
         sound = np.concatenate([first, second])
         step = self.rate // 100
         starts = range(len(first) - 12 * step, len(first), step // 2)
@@ -77,16 +77,22 @@ class John:
 
     def words(self):
         for number in range(1, 20):
-            yield str(number), self.split("%d minute%s." % (number, "" if number == 1 else "s"),
-                                          noise=self.NOISE if number in (6, 7) else 0.0)[0]
+            if number in (2, 3, 4, 13, 14, 15, 16):
+                # These run into the "m" of "minutes", but stop before a "t".
+                yield str(number), self.split_at_quietest("%d times." % number)[0]
+            else:
+                yield str(number), self.split("%d minute%s." % (number, "" if number == 1 else "s"),
+                                              noise=self.NOISE if number in (6, 7) else 0.0)[0]
         # Cut from "40 minutes", "forty" is easily heard as "fourteen" once joined.
         for number, word in TENS.items():
-            yield str(number), self.split(word + " one.", speed=1.0)[0]
-        yield "second", self.split_before_s("1 second.", self.NOISE)[1]
-        yield "seconds", self.split_before_s("5 seconds.", self.NOISE)[1]
-        for unit in ("minute", "hour"):
-            yield unit, self.split("1 %s." % unit)[1]
-            yield unit + "s", self.split("5 %ss." % unit, noise=self.NOISE)[1]
+            yield str(number), self.split_at_quietest(word + " times.", speed=1.0)[0]
+        yield "second", self.split_at_quietest("1 second.", noise=self.NOISE)[1]
+        yield "seconds", self.split_at_quietest("5 seconds.", noise=self.NOISE)[1]
+        yield "minute", self.split("1 minute.")[1]
+        yield "minutes", self.split("5 minutes.", noise=self.NOISE)[1]
+        # Cut from a phrase, these would begin in the middle of a sound.
+        yield "hour", self.say("hour.")[0]
+        yield "hours", self.say("hours.", noise=self.NOISE)[0]
         yield "left", self.split("5 minutes left.", gap=1, noise=self.NOISE)[1]
         yield "time-is-up", self.say("Time is up!")[0]
 
