@@ -19,6 +19,5 @@ PageStack 1.0 PageStack.qml
 PullDownMenu 1.0 PullDownMenu.qml
 SectionHeader 1.0 SectionHeader.qml
 SilicaFlickable 1.0 SilicaFlickable.qml
-Slider 1.0 Slider.qml
 TextSwitch 1.0 TextSwitch.qml
 VerticalScrollDecorator 1.0 VerticalScrollDecorator.qml

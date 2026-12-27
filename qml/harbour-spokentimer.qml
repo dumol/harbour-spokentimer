@@ -25,8 +25,6 @@ ApplicationWindow {
         // Whether to show and say the time left, instead of the time passed.
         property bool sayLeft: false
         property string voice: "emma"
-        // Whether the settings have ever been saved.
-        property bool saved: false
     }
 
     // What to say when this many milliseconds have passed.

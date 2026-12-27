@@ -13,9 +13,10 @@ Item {
     readonly property bool done: _remaining === 0
     readonly property bool untouched: !_running && _remaining === duration
 
-    // What to show: the time left, or by default the time passed.
+    // What to show: the time left, or by default the time passed. Before the
+    // start it is the whole time in both cases.
     property bool showLeft: false
-    readonly property string shownTime: format(showLeft ? _remaining
+    readonly property string shownTime: format(showLeft || untouched ? _remaining
                                                         : duration - Math.ceil(_remaining / 1000) * 1000)
     readonly property real shownPart: duration > 0
                                       ? (showLeft ? _remaining : duration - _remaining) / duration : 0

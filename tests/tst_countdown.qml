@@ -75,9 +75,10 @@ TestCase {
     }
 
     function test_shownTime() {
-        compare(countdown.shownTime, "0:00")
+        compare(countdown.shownTime, "2:00")
         compare(countdown.shownPart, 0)
         countdown.start()
+        compare(countdown.shownTime, "0:00")
         advance(29.5)
         compare(countdown.shownTime, "0:29")
         advance(0.5)

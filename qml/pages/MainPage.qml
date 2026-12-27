@@ -10,28 +10,22 @@ Page {
     property var settings
     property var announcer
 
-    // Whether the timer still has the defaults, and nobody has chosen to keep them.
-    readonly property bool neverSet: !settings.saved && settings.duration === 60
-                                     && settings.announceEvery === 5 && settings.announceEnabled
+    // Leaves enough time to finish speaking.
+    readonly property int minimumInterval: 5
 
     allowedOrientations: Orientation.All
 
     function openSettings() {
         var dialog = pageStack.push(Qt.resolvedUrl("SettingsDialog.qml"), {
-            duration: settings.duration,
             announceEnabled: settings.announceEnabled,
-            announceEvery: settings.announceEvery,
             sayLeft: settings.sayLeft,
             voice: settings.voice,
             announcer: announcer
         })
         dialog.accepted.connect(function() {
-            settings.duration = dialog.duration
             settings.announceEnabled = dialog.announceEnabled
-            settings.announceEvery = dialog.announceEvery
             settings.sayLeft = dialog.sayLeft
             settings.voice = dialog.voice
-            settings.saved = true
             countdown.reset()
         })
     }
@@ -62,14 +56,27 @@ Page {
             PageHeader { title: qsTr("SpokenTimer") }
 
             ProgressRing {
+                id: ring
+
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: Math.min(page.width, page.height) * 0.6
                 height: width
                 value: countdown.shownPart
                 filling: !countdown.showLeft
 
+                TimeWheels {
+                    anchors.centerIn: parent
+                    anchors.verticalCenterOffset: offset
+                    visible: countdown.untouched
+                    // Leaves the ring free.
+                    pixelSize: ring.width * 0.15
+                    seconds: settings.duration
+                    onChosen: settings.duration = seconds
+                }
+
                 Label {
                     anchors.centerIn: parent
+                    visible: !countdown.untouched
                     text: countdown.shownTime
                     font.pixelSize: countdown.duration < 3600000 ? Theme.fontSizeHuge
                                                               : Theme.fontSizeExtraLarge
@@ -77,23 +84,56 @@ Page {
                 }
             }
 
-            Label {
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * x
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
-                color: Theme.secondaryHighlightColor
-                text: {
-                    if (countdown.done) {
-                        return qsTr("Time is up")
+            // Always as high as with the wheels, so that the buttons stay in place.
+            Item {
+                width: parent.width
+                height: interval.height
+
+                Column {
+                    id: interval
+
+                    readonly property bool shown: countdown.untouched && settings.announceEnabled
+
+                    width: parent.width
+                    spacing: Theme.paddingMedium
+                    opacity: shown ? 1 : 0
+                    enabled: shown
+
+                    Label {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        color: Theme.secondaryHighlightColor
+                        text: qsTr("Speaks every")
                     }
-                    var speaks = countdown.announceEnabled && countdown.announceEvery < countdown.duration
-                            ? qsTr("Speaks every %1").arg(Intervals.describe(countdown.announceEvery / 1000))
-                            : qsTr("Speaks at the end")
-                    // The time passed doesn't tell how long the timer is.
-                    return countdown.showLeft
-                            ? speaks
-                            : qsTr("Runs for %1").arg(Intervals.full(countdown.duration / 1000)) + "\n" + speaks
+
+                    TimeWheels {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        pixelSize: Theme.fontSizeLarge
+                        minimum: page.minimumInterval
+                        seconds: settings.announceEvery
+                        onChosen: settings.announceEvery = seconds
+                    }
+                }
+
+                Label {
+                    x: Theme.horizontalPageMargin
+                    width: parent.width - 2 * x
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: !interval.shown
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                    color: Theme.secondaryHighlightColor
+                    text: {
+                        if (countdown.done) {
+                            return qsTr("Time is up")
+                        }
+                        var speaks = countdown.announceEnabled && countdown.announceEvery < countdown.duration
+                                ? qsTr("Speaks every %1").arg(Intervals.describe(countdown.announceEvery / 1000))
+                                : qsTr("Speaks at the end")
+                        // The time passed doesn't tell how long the timer is.
+                        return countdown.showLeft || countdown.untouched
+                                ? speaks
+                                : qsTr("Runs for %1").arg(Intervals.full(countdown.duration / 1000)) + "\n" + speaks
+                    }
                 }
             }
 
@@ -110,18 +150,6 @@ Page {
                 text: qsTr("Reset")
                 enabled: !countdown.untouched
                 onClicked: countdown.reset()
-            }
-
-            // The settings can't be opened while it runs.
-            Label {
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * x
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeSmall
-                color: Theme.secondaryColor
-                visible: page.neverSet && !countdown.running
-                text: qsTr("Pull down and open Settings to change how long it runs and how often it speaks.")
             }
         }
     }
