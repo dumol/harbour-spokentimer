@@ -5,7 +5,7 @@
 A configurable timer for Sailfish OS that says out loud at regular times how much
 time has passed, or how much is left. Written in pure QML.
 
-<img src="screenshots/countdown.png" width="270" alt="A running timer"> <img src="screenshots/settings.png" width="270" alt="The settings">
+<img src="screenshots/timer.png" width="270" alt="The timer and interval wheels"> <img src="screenshots/settings.png" width="270" alt="The settings">
 
 ## Build
 
