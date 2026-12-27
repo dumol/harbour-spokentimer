@@ -11,13 +11,17 @@ time has passed, or how much is left. Written in pure QML.
 
     sfdk build
 
-Run the tests with `qmltestrunner -import tests/stubs -input tests`.
+[AGENTS.md](AGENTS.md) tells how to run the tests.
 
 Every push is also tested and built on
 [GitHub](https://github.com/dumol/harbour-spokentimer/actions). When the version
 in the spec file changes on `main`, a
 [release](https://github.com/dumol/harbour-spokentimer/releases) with the RPM
 is published automatically.
+
+## Contributing
+
+See [AGENTS.md](AGENTS.md), written for people and for AI tools.
 
 ## Credits
 
