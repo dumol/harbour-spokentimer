@@ -5,6 +5,8 @@
 A configurable countdown timer for Sailfish OS that says out loud at regular
 times how much time has passed. Written in pure QML.
 
+<img src="screenshots/countdown.png" width="270" alt="A running countdown"> <img src="screenshots/settings.png" width="270" alt="The timer settings">
+
 ## Build
 
     sfdk build
