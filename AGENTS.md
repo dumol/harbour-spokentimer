@@ -91,11 +91,12 @@ by hand. Its first lines say what to install. The models are `.tar.bz2` files in
 - Emma, the default: `kokoro-multi-lang-v1_0`, speaker 21, Apache 2.0 license.
 - John: `vits-piper-en_US-john-medium`, trained on public domain recordings.
 
-**Run the script only to change a voice.** Each run replaces all the recordings of
-that voice, and they come out different: Emma's on every run, John's on another
-computer. The ones in the repository were approved by ear, and no test notices when
-they change. So after a run, listen to every word, and to joined phrases such as
-"24 seconds", "50 minutes" and "15 minutes".
+**Name the words to change**, as in `make_voice.py emma <model> minutes hours`.
+Without words, a run replaces all the recordings of that voice, and they come out
+different: Emma's on every run, John's on another computer. The ones in the
+repository were approved by ear, and no test notices when they change. So after a
+run, listen to every new word, and to joined phrases such as "24 seconds", "50
+minutes" and "15 minutes".
 
 The script cuts most words out of longer phrases, so that they sound natural when
 joined, and adds the pauses. A new voice needs a license that allows using it, an
