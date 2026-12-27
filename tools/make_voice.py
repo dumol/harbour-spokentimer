@@ -166,6 +166,9 @@ class Emma:
             if number in (1, 10) or number > 12:
                 # The "n" runs into the "t" of "times", which sounds like "oned".
                 sound = self.fade_out(self.split_final_s(sound)[0][:-self.rate // 50], 0.04)
+            elif number in (7, 9, 11):
+                # These stop in the middle of the "n".
+                sound = self.fade_out(sound, 0.04)
             yield str(number), sound
         for number, word in TENS.items():
             yield str(number), self.split(self.say(word + " two."), 0.42, 0.72)[0]
