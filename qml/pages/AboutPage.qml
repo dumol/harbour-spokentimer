@@ -73,7 +73,7 @@ Page {
                 text: qsTr("© 2026 dumol. Released under the MIT license.")
             }
 
-            SectionHeader { text: qsTr("Voice") }
+            SectionHeader { text: qsTr("Voices") }
 
             Label {
                 x: Theme.horizontalPageMargin
@@ -83,9 +83,10 @@ Page {
                 color: Theme.highlightColor
                 linkColor: Theme.primaryColor
                 textFormat: Text.StyledText
-                text: qsTr("Generated with %1, using a voice trained on the public domain %2 recordings.")
+                text: qsTr("Emma was generated with %1. John was generated with %2, using a voice trained on public domain %3 recordings.")
+                      .arg("<a href=\"https://huggingface.co/hexgrad/Kokoro-82M\">Kokoro</a>")
                       .arg("<a href=\"https://github.com/OHF-Voice/piper1-gpl\">Piper</a>")
-                      .arg("<a href=\"https://keithito.com/LJ-Speech-Dataset/\">LJ Speech</a>")
+                      .arg("<a href=\"https://librivox.org\">LibriVox</a>")
                 onLinkActivated: Qt.openUrlExternally(link)
             }
         }

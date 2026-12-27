@@ -59,6 +59,7 @@ Item {
             page.settings.announceEnabled = true
             page.settings.announceEvery = 60
             page.settings.sayLeft = false
+            page.settings.voice = "emma"
             countdown.reset()
         }
 
@@ -98,11 +99,11 @@ Item {
             countdown.start()
             root.now += 60000
             tryCompare(page.announcer, "speaking", true)
-            compare(page.announcer._speakPhrase, "1 minute")
+            compare(page.announcer._speakPhrase, "emma 1 minute")
             tryCompare(page.announcer, "speaking", false)
             root.now += 60000
             tryCompare(countdown, "done", true)
-            compare(page.announcer._speakPhrase, "2 minutes time-is-up")
+            compare(page.announcer._speakPhrase, "emma 2 minutes time-is-up")
             withText(page, "Start")
             tryCompare(page.announcer, "speaking", false)
         }
@@ -113,7 +114,7 @@ Item {
             compare(countdown.watched, false)
             root.now += 60000
             tryCompare(page.announcer, "speaking", true)
-            compare(page.announcer._speakPhrase, "1 minute")
+            compare(page.announcer._speakPhrase, "emma 1 minute")
             tryCompare(page.announcer, "speaking", false)
         }
 
@@ -231,12 +232,30 @@ Item {
             block(true)
             countdown.start()
             passTime(60000)
-            compare(page.announcer._speakPhrase, "2 minutes left")
+            compare(page.announcer._speakPhrase, "emma 2 minutes left")
             compare(notices().firstNotice.summary, "2:00 left")
             block(false)
             root.now += 120000
             tryCompare(countdown, "done", true)
-            tryCompare(page.announcer, "_speakPhrase", "time-is-up")
+            tryCompare(page.announcer, "_speakPhrase", "emma time-is-up")
+        }
+
+        function test_choosesTheVoice() {
+            withText(page, "Timer settings").clicked()
+            var dialog = app.pageStack.currentPage
+            var box = find(dialog, function(child) { return child.label === "Voice" })
+            compare(box.currentIndex, 0)
+            box.currentIndex = 1
+            // Tried out before it is saved.
+            withText(dialog, "Test voice").clicked()
+            compare(page.announcer._speakPhrase, "john 1 minute")
+            compare(page.settings.voice, "emma")
+            tryCompare(page.announcer, "speaking", false, 10000)
+            dialog.accept()
+            compare(page.settings.voice, "john")
+            countdown.start()
+            passTime(60000)
+            compare(page.announcer._speakPhrase, "john 1 minute")
         }
 
         function test_testVoiceShowsNoNotice() {
@@ -250,7 +269,7 @@ Item {
             block(true)
             withText(app.pageStack.currentPage, "Test voice").clicked()
             compare(page.announcer.speaking, true)
-            compare(page.announcer._speakPhrase, "1 minute")
+            compare(page.announcer._speakPhrase, "emma 1 minute")
             tryCompare(page.announcer, "speaking", false, 10000)
             compare(notices().firstNotice.published, published)
             app.pageStack.pop()

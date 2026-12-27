@@ -1,6 +1,6 @@
 Name:       harbour-spokentimer
 Summary:    Countdown timer that says the time out loud
-Version:    0.7.0
+Version:    0.8.0
 Release:    1
 License:    MIT
 BuildArch:  noarch

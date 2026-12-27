@@ -23,11 +23,13 @@ ApplicationWindow {
         property bool announceEnabled: true
         property int announceEvery: 60
         property bool sayLeft: false
+        property string voice: "emma"
     }
 
     // What to say when this many milliseconds have passed.
     function phraseAt(elapsed) {
-        return Phrases.announcement(elapsed / 1000, appSettings.duration, appSettings.sayLeft)
+        return appSettings.voice + " "
+                + Phrases.announcement(elapsed / 1000, appSettings.duration, appSettings.sayLeft)
     }
 
     SteadyClock { id: steadyClock }

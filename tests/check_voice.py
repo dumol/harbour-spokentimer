@@ -21,13 +21,21 @@ def milliseconds(path):
 with open(os.path.join(ROOT, "qml", "components", "WordLengths.js")) as file:
     lengths = json.loads(re.search(r"\{.*\}", file.read(), re.DOTALL).group())
 
-files = {name[:-len(".opus")] for name in os.listdir(os.path.join(ROOT, "voice"))}
-problems = ["%s: only in one of voice/ and WordLengths.js" % word
-            for word in sorted(files ^ set(lengths))]
-for word in sorted(files & set(lengths)):
-    actual = milliseconds(os.path.join(ROOT, "voice", word + ".opus"))
-    if abs(actual - lengths[word]) > 2:
-        problems.append("%s: %.0f ms, but listed as %d ms" % (word, actual, lengths[word]))
+problems = ["%s: only in one of voice/ and WordLengths.js" % voice
+            for voice in sorted(set(os.listdir(os.path.join(ROOT, "voice"))) ^ set(lengths))]
+words = set.union(*map(set, lengths.values()))
+count = 0
+for voice in sorted(lengths):
+    folder = os.path.join(ROOT, "voice", voice)
+    files = {name[:-len(".opus")] for name in os.listdir(folder)}
+    problems += ["%s/%s: missing, or not listed in WordLengths.js" % (voice, word)
+                 for word in sorted((files ^ set(lengths[voice])) | (words - files))]
+    for word in sorted(files & set(lengths[voice])):
+        count += 1
+        actual = milliseconds(os.path.join(folder, word + ".opus"))
+        if abs(actual - lengths[voice][word]) > 2:
+            problems.append("%s/%s: %.0f ms, but listed as %d ms"
+                            % (voice, word, actual, lengths[voice][word]))
 
-print("\n".join(problems) or "%d recordings match" % len(files))
+print("\n".join(problems) or "%d recordings match" % count)
 sys.exit(bool(problems))
