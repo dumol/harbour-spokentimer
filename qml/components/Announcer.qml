@@ -15,6 +15,9 @@ Item {
 
     property bool speaking: false
 
+    // Must not jump when the clock of the device is changed.
+    property var clock: function() { return Date.now() }
+
     // The time that will be said next, so that its words can load early.
     property int upcoming: 0
 
@@ -84,7 +87,7 @@ Item {
         }
         if (_loadedTime !== time) {
             // Loading normally takes much less than two seconds.
-            if (_words.some(_isLoading) && Date.now() - _loadStart < 2000) {
+            if (_words.some(_isLoading) && clock() - _loadStart < 2000) {
                 prepareTimer.restart()
                 return
             }
@@ -98,7 +101,7 @@ Item {
         // lets the app play.
         _words = ["silence"].concat(wordsFor(time))
         _loadedTime = time
-        _loadStart = Date.now()
+        _loadStart = clock()
         _next = 0
         _words.forEach(function(word, i) {
             var player = _players[i]
@@ -130,7 +133,7 @@ Item {
         if (speaking && _next === 1) {
             giveUpTimer.stop()
             said()
-            _wordTime = Date.now()
+            _wordTime = clock()
             _playNext()
         }
     }
@@ -145,7 +148,7 @@ Item {
         _players[_next].play()
         _wordTime += WordLengths.lengths[_words[_next]]
         _next++
-        wordTimer.interval = Math.max(1, _wordTime - Date.now())
+        wordTimer.interval = Math.max(1, _wordTime - clock())
         wordTimer.restart()
     }
 

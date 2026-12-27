@@ -30,6 +30,8 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
           QT_QUICK_BACKEND: software
+          # The app reads the uptime. Qt on Sailfish OS always allows that.
+          QML_XHR_ALLOW_FILE_READ: 1
         run: /usr/lib/qt5/bin/qmltestrunner -import tests/stubs -input tests
 
   rpm:

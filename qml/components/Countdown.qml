@@ -24,7 +24,7 @@ Item {
     // Otherwise the time changes once a second, to save power.
     property bool watched: true
 
-    // Replaced by the tests.
+    // Must not jump when the clock of the device is changed.
     property var clock: function() { return Date.now() }
 
     property bool _running: false

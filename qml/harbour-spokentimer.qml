@@ -23,8 +23,12 @@ ApplicationWindow {
         property int announceEvery: 60
     }
 
+    SteadyClock { id: steadyClock }
+
     Countdown {
         id: mainCountdown
+
+        clock: steadyClock.now
 
         duration: appSettings.duration * 1000
         announceEnabled: appSettings.announceEnabled
@@ -37,6 +41,7 @@ ApplicationWindow {
 
     Announcer {
         id: mainAnnouncer
+        clock: steadyClock.now
         upcoming: mainCountdown.nextAnnouncement / 1000
         onSaid: lostNotices.said()
         onLost: lostNotices.lost(time)
