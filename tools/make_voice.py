@@ -8,8 +8,10 @@ Needs opusenc from opus-tools, numpy, and for each voice:
   john  `pip install "piper-tts[alignment]"` and Piper's en_US-john-medium
   emma  `pip install sherpa-onnx` and kokoro-multi-lang-v1_0 from sherpa-onnx
 
-Usage: make_voice.py john path/to/en_US-john-medium.onnx
-       make_voice.py emma path/to/kokoro-multi-lang-v1_0
+Usage: make_voice.py john path/to/en_US-john-medium.onnx [word...]
+       make_voice.py emma path/to/kokoro-multi-lang-v1_0 [word...]
+
+With words, such as "minutes hours", it leaves all other recordings alone.
 """
 import io
 import json
@@ -122,6 +124,23 @@ class Emma:
         # Leaves out the quietest point, which may touch the sound after it.
         return sound[:quietest * step], sound[(quietest + 2) * step:]
 
+    def split_final_s(self, sound):
+        """Cuts where the last vowel or "n" turns into the hiss of the "s"."""
+        step = self.rate // 100
+        frames = sound[:len(sound) // step * step].reshape(-1, step)
+        power = np.abs(np.fft.rfft(frames * np.hanning(step))) ** 2
+        # The bands are 100 Hz wide.
+        voiced = (power[:, 40:].sum(axis=1) < 0.3 * power.sum(axis=1)) & (
+            np.mean(frames ** 2, axis=1) > 0.02 ** 2)
+        cut = (np.flatnonzero(voiced)[-1] + 1) * step
+        return sound[:cut], sound[cut:]
+
+    def say_plural(self, word):
+        """At the end of a phrase the "s" is long enough to be heard, but soft."""
+        start, s = self.split_final_s(self.say(word + "."))
+        gain = np.minimum(1.7, 1 + np.arange(len(s)) / (0.01 * self.rate))
+        return np.concatenate([start, s * gain])
+
     def words(self):
         for number, word in enumerate(NUMBERS, 1):
             # "two times" runs together, which leaves a bit of the second "t".
@@ -130,14 +149,21 @@ class Emma:
             yield str(number), sound
         for number, word in TENS.items():
             yield str(number), self.split(self.say(word + " two."), 0.42, 0.72)[0]
+        yield "minutes", self.say_plural("minutes")
+        hours = self.say_plural("hours")
+        yield "hours", hours
         for word in ("minute", "left"):
             yield word, self.say(word + ".")
         # Something has to follow these, or they end in a stray "a".
-        for word in ("minutes", "hour", "hours"):
-            yield word, self.split(self.say(word + " two."), 0.4, 0.75)[0]
+        yield "hour", self.split(self.say("hour two."), 0.4, 0.75)[0]
         for word in ("second", "seconds"):
             rest = self.split(self.say("eight %s two." % word), 0.08, 0.3)[1]
-            yield word, self.split(rest, 0.5, 0.85)[0]
+            sound = self.split(rest, 0.5, 0.85)[0]
+            if word == "seconds":
+                # Its own "s" is hardly heard.
+                sound = np.concatenate([self.split_final_s(sound)[0],
+                                        self.split_final_s(hours)[1]])
+            yield word, sound
         yield "time-is-up", self.say("Time is up!")
 
 
@@ -178,20 +204,24 @@ def write(path, sound, rate):
 
 
 def main():
-    name, path = sys.argv[1:]
+    name, path = sys.argv[1:3]
+    chosen = sys.argv[3:]
     voice = {"john": John, "emma": Emma}[name](path)
     folder = os.path.join(ROOT, "voice", name)
     os.makedirs(folder, exist_ok=True)
-    # Played first, to wake up the audio output.
-    lengths = {"silence": write(os.path.join(folder, "silence.opus"),
-                                np.zeros(voice.rate // 10), voice.rate)}
+    with open(LENGTHS) as file:
+        everything = json.loads(re.search(r"\{.*\}", file.read(), re.DOTALL).group())
+    lengths = everything.setdefault(name, {})
+    if not chosen:
+        # Played first, to wake up the audio output.
+        lengths["silence"] = write(os.path.join(folder, "silence.opus"),
+                                   np.zeros(voice.rate // 10), voice.rate)
     for word, sound in voice.words():
+        if chosen and word not in chosen:
+            continue
         sound = finish(sound, voice.rate, pause_before(word))
         lengths[word] = write(os.path.join(folder, word + ".opus"), sound, voice.rate)
 
-    with open(LENGTHS) as file:
-        everything = json.loads(re.search(r"\{.*\}", file.read(), re.DOTALL).group())
-    everything[name] = lengths
     with open(LENGTHS, "w") as out:
         out.write("// Made by tools/make_voice.py. The length of each recording in milliseconds.\n"
                   ".pragma library\n\nvar lengths = %s\n"
