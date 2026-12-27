@@ -270,19 +270,46 @@ Item {
             compare(wheels(0).visible, false)
             root.now += 90000
             tryCompare(countdown, "done", true)
+            // Not before the end has been said.
+            compare(page.announcer.speaking, true)
+            compare(wheels(0).visible, false)
+            compare(wheels(1).enabled, false)
+            compare(countdown.shownTime, "1:30")
+            compare(countdown.shownPart, 1)
+            verify(find(page, function(child) { return child.text === "Time is up" }).visible)
+            withText(page, "Start")
+            tryCompare(page.announcer, "speaking", false, 10000)
             compare(wheels(0).visible, true)
             compare(wheels(0).seconds, 90)
             compare(wheels(1).enabled, true)
             compare(wheels(1).seconds, 7)
             compare(countdown.shownPart, 0)
             compare(withText(page, "Reset").enabled, false)
-            tryCompare(page.announcer, "speaking", false, 10000)
             // Turned without a reset, it starts with the new time.
             drag(wheel(0, 1), 1)
             compare(page.settings.duration, 150)
             withText(page, "Start").clicked()
             compare(countdown.running, true)
             compare(countdown.remaining, 150000)
+        }
+
+        function test_wheelsComeBackDuringACall() {
+            block(true)
+            countdown.start()
+            root.now += 120000
+            tryCompare(countdown, "done", true)
+            compare(wheels(0).visible, false)
+            tryCompare(page.announcer, "speaking", false, 10000)
+            compare(wheels(0).visible, true)
+            compare(notices().endNotice.shown, true)
+        }
+
+        function test_resetWhileTheEndIsSaid() {
+            countdown.start()
+            root.now += 120000
+            tryCompare(page.announcer, "speaking", true)
+            withText(page, "Reset").clicked()
+            compare(wheels(0).visible, true)
         }
 
         function test_openingTheAppClearsTheCover() {

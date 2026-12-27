@@ -16,7 +16,7 @@ ApplicationWindow {
     // The cover says that the time is up until someone opens the app, but not
     // before the end has been said or a notification shown.
     onWatchedChanged: {
-        if (watched && mainCountdown.done && !mainAnnouncer.speaking) {
+        if (watched && mainCountdown.done && mainCountdown.ready) {
             mainCountdown.reset()
         }
     }
@@ -53,6 +53,7 @@ ApplicationWindow {
         announceEvery: appSettings.announceEvery * 1000
         showLeft: appSettings.sayLeft
         watched: app.watched
+        speaking: mainAnnouncer.speaking
 
         onAnnounce: mainAnnouncer.say(app.phraseAt(elapsed), elapsed / 1000)
         onRewound: lostNotices.clear()

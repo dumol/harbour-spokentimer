@@ -12,7 +12,9 @@ Item {
     readonly property int remaining: _remaining
     readonly property bool done: _remaining === 0
     // Whether it would start from the beginning, so that the times can be set.
-    readonly property bool ready: !_running && (done || _remaining === duration)
+    // At the end, that is only once the end has been said.
+    readonly property bool ready: !_running && (done ? !speaking : _remaining === duration)
+    property bool speaking: false
 
     // What to show: the time left, or by default the time passed. Before the
     // start it is the whole time in both cases.

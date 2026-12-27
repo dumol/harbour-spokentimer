@@ -123,6 +123,9 @@ Page {
                     wrapMode: Text.Wrap
                     color: Theme.secondaryHighlightColor
                     text: {
+                        if (countdown.done && !countdown.ready) {
+                            return qsTr("Time is up")
+                        }
                         var speaks = countdown.announceEnabled && countdown.announceEvery < countdown.duration
                                 ? qsTr("Speaks every %1").arg(Intervals.describe(countdown.announceEvery / 1000))
                                 : qsTr("Speaks at the end")
@@ -137,7 +140,8 @@ Page {
             Button {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: countdown.running ? qsTr("Pause")
-                                        : countdown.ready ? qsTr("Start") : qsTr("Resume")
+                                        : countdown.ready || countdown.done ? qsTr("Start")
+                                                                            : qsTr("Resume")
                 onClicked: countdown.running ? countdown.pause() : countdown.start()
             }
 
