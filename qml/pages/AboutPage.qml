@@ -45,7 +45,21 @@ Page {
                 wrapMode: Text.Wrap
                 horizontalAlignment: Text.AlignHCenter
                 color: Theme.highlightColor
-                text: qsTr("A countdown timer that tells you how much time has passed.")
+                text: qsTr("A configurable countdown timer for Sailfish OS that says out loud at regular times how much time has passed.")
+            }
+
+            SectionHeader { text: qsTr("Source code") }
+
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * x
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.highlightColor
+                linkColor: Theme.primaryColor
+                textFormat: Text.StyledText
+                text: "<a href=\"https://github.com/dumol/harbour-spokentimer\">github.com/dumol/harbour-spokentimer</a>"
+                onLinkActivated: Qt.openUrlExternally(link)
             }
 
             SectionHeader { text: qsTr("License") }

@@ -2,8 +2,8 @@
 
 ![SpokenTimer icon](icons/172x172/harbour-spokentimer.png)
 
-A countdown timer for Sailfish OS that says out loud how much time has passed.
-Written in pure QML.
+A configurable countdown timer for Sailfish OS that says out loud at regular
+times how much time has passed. Written in pure QML.
 
 ## Build
 

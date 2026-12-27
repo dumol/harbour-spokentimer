@@ -1,6 +1,6 @@
 Name:       harbour-spokentimer
 Summary:    Countdown timer that says the time out loud
-Version:    0.6.0
+Version:    0.6.1
 Release:    1
 License:    MIT
 BuildArch:  noarch
@@ -14,7 +14,8 @@ Requires:   nemo-qml-plugin-notifications-qt5
 Requires:   qt5-qtdeclarative-import-multimedia
 
 %description
-A countdown timer for Sailfish OS that says out loud how much time has passed.
+A configurable countdown timer for Sailfish OS that says out loud at regular
+times how much time has passed.
 It counts down from 2 minutes and speaks every minute, and both can be changed.
 
 %prep
