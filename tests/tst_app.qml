@@ -330,13 +330,13 @@ Item {
         }
 
         function test_labels() {
-            var counter = find(page, function(child) { return child.text === "Counter" })
+            var timer = find(page, function(child) { return child.text === "Timer" })
             var interval = find(page, function(child) { return child.text === "Interval" })
-            var middle = counter.mapToItem(page, counter.width / 2, 0).x
+            var middle = timer.mapToItem(page, timer.width / 2, 0).x
             compare(Math.round(middle), Math.round(page.width / 2))
             compare(interval.parent.shown, true)
             countdown.start()
-            compare(counter.visible, true)
+            compare(timer.visible, true)
             compare(interval.parent.shown, false)
         }
 
@@ -374,6 +374,9 @@ Item {
         function test_about() {
             withText(page, "About").clicked()
             verify(app.pageStack.currentPage !== page)
+            verify(find(app.pageStack.currentPage, function(child) {
+                return String(child.text).indexOf(">https://github.com/dumol/harbour-spokentimer<") > 0
+            }))
             app.pageStack.pop()
         }
 

@@ -59,7 +59,7 @@ Page {
                 height: Theme.itemSizeLarge
                 verticalAlignment: Text.AlignBottom
                 color: Theme.secondaryHighlightColor
-                text: qsTr("Counter")
+                text: qsTr("Timer")
             }
 
             ProgressRing {
