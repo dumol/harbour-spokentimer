@@ -22,6 +22,7 @@ ApplicationWindow {
         property int duration: 120
         property bool announceEnabled: true
         property int announceEvery: 60
+        // Whether to show and say the time left, instead of the time passed.
         property bool sayLeft: false
         property string voice: "emma"
     }
@@ -42,6 +43,7 @@ ApplicationWindow {
         duration: appSettings.duration * 1000
         announceEnabled: appSettings.announceEnabled
         announceEvery: appSettings.announceEvery * 1000
+        showLeft: appSettings.sayLeft
         watched: app.watched
 
         onAnnounce: mainAnnouncer.say(app.phraseAt(elapsed), elapsed / 1000)

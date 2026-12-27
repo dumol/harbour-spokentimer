@@ -184,7 +184,7 @@ Item {
         }
 
         function test_settings() {
-            withText(page, "Timer settings").clicked()
+            withText(page, "Settings").clicked()
             var dialog = app.pageStack.currentPage
             compare(dialog.duration, 120)
             var minutes = find(dialog, function(child) { return child.label === "Minutes" })
@@ -199,7 +199,7 @@ Item {
         }
 
         function test_settingsWaitWhileRunning() {
-            var item = withText(page, "Timer settings")
+            var item = withText(page, "Settings")
             compare(item.enabled, true)
             countdown.start()
             compare(item.enabled, false)
@@ -207,11 +207,11 @@ Item {
 
         function test_speaksEvery() {
             var line = find(page, function(child) {
-                return child.text !== undefined && String(child.text).indexOf("Speaks") === 0
+                return child.text !== undefined && String(child.text).indexOf("Speaks") >= 0
             })
-            compare(line.text, "Speaks every minute")
+            compare(line.text, "Runs for 2 minutes\nSpeaks every minute")
             page.settings.announceEvery = 7
-            compare(line.text, "Speaks every 7 seconds")
+            compare(line.text, "Runs for 2 minutes\nSpeaks every 7 seconds")
         }
 
         function test_about() {
@@ -222,13 +222,17 @@ Item {
 
         function test_saysTheTimeLeft() {
             page.settings.duration = 180
-            withText(page, "Timer settings").clicked()
+            withText(page, "Settings").clicked()
             var dialog = app.pageStack.currentPage
-            var leftSwitch = find(dialog, function(child) { return child.text === "Say the time left" })
+            var leftSwitch = find(dialog, function(child) { return child.text === "Count down" })
             compare(leftSwitch.checked, false)
             leftSwitch.checked = true
             dialog.accept()
             compare(page.settings.sayLeft, true)
+            compare(countdown.shownTime, "3:00")
+            verify(find(page, function(child) { return child.text === "3:00" }))
+            verify(find(app.coverItem, function(child) { return child.text === "3:00" }))
+            verify(find(page, function(child) { return child.text === "Speaks every minute" }))
             block(true)
             countdown.start()
             passTime(60000)
@@ -241,7 +245,7 @@ Item {
         }
 
         function test_choosesTheVoice() {
-            withText(page, "Timer settings").clicked()
+            withText(page, "Settings").clicked()
             var dialog = app.pageStack.currentPage
             var box = find(dialog, function(child) { return child.label === "Voice" })
             compare(box.currentIndex, 0)
@@ -265,7 +269,7 @@ Item {
             tryCompare(page.announcer, "speaking", false, 10000)
             countdown.pause()
             tryCompare(page.announcer, "speaking", false, 10000)
-            withText(page, "Timer settings").clicked()
+            withText(page, "Settings").clicked()
             block(true)
             withText(app.pageStack.currentPage, "Test voice").clicked()
             compare(page.announcer.speaking, true)
@@ -278,14 +282,16 @@ Item {
         function test_cover() {
             var label = find(app.coverItem, function(child) { return child.fontSizeMode !== undefined })
             var actions = find(app.coverItem, function(child) { return child.actions !== undefined }).actions
-            compare(label.text, "2:00")
+            compare(label.text, "0:00")
             actions[1].triggered()
             compare(countdown.running, true)
-            root.now += 120000
+            root.now += 30000
+            tryCompare(label, "text", "0:30")
+            root.now += 90000
             tryCompare(countdown, "done", true)
             compare(label.text, "Time is up")
             actions[0].triggered()
-            compare(label.text, "2:00")
+            compare(label.text, "0:00")
             compare(countdown.running, false)
         }
     }

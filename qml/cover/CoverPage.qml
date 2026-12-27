@@ -12,7 +12,7 @@ CoverBackground {
         horizontalAlignment: Text.AlignHCenter
         fontSizeMode: Text.HorizontalFit
         text: cover.countdown.done ? qsTr("Time is up")
-                                   : cover.countdown.format(cover.countdown.remaining)
+                                   : cover.countdown.shownTime
         font.pixelSize: Theme.fontSizeExtraLarge
         color: Theme.highlightColor
     }

@@ -27,4 +27,10 @@ TestCase {
     function test_describe(data) {
         compare(Intervals.describe(data.time), data.tag)
     }
+
+    function test_full() {
+        compare(Intervals.full(60), "one minute")
+        compare(Intervals.full(150), "2 minutes and 30 seconds")
+        compare(Intervals.full(3661), "one hour, one minute and one second")
+    }
 }
