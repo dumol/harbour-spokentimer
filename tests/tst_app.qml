@@ -263,6 +263,45 @@ Item {
             tryCompare(flickable, "contentY", 0)
         }
 
+        function test_wheelsComeBackAtTheEnd() {
+            page.settings.duration = 90
+            page.settings.announceEvery = 7
+            countdown.start()
+            compare(wheels(0).visible, false)
+            root.now += 90000
+            tryCompare(countdown, "done", true)
+            compare(wheels(0).visible, true)
+            compare(wheels(0).seconds, 90)
+            compare(wheels(1).enabled, true)
+            compare(wheels(1).seconds, 7)
+            compare(countdown.shownPart, 0)
+            compare(withText(page, "Reset").enabled, false)
+            tryCompare(page.announcer, "speaking", false, 10000)
+            // Turned without a reset, it starts with the new time.
+            drag(wheel(0, 1), 1)
+            compare(page.settings.duration, 150)
+            withText(page, "Start").clicked()
+            compare(countdown.running, true)
+            compare(countdown.remaining, 150000)
+        }
+
+        function test_openingTheAppClearsTheCover() {
+            var label = find(app.coverItem, function(child) { return child.fontSizeMode !== undefined })
+            countdown.start()
+            app.watched = false
+            root.now += 120000
+            tryCompare(countdown, "done", true)
+            tryCompare(page.announcer, "speaking", true)
+            // Too early, so that a lost end still gets its notification.
+            app.watched = true
+            compare(label.text, "Time is up")
+            tryCompare(page.announcer, "speaking", false, 10000)
+            app.watched = false
+            compare(label.text, "Time is up")
+            app.watched = true
+            compare(label.text, "2:00")
+        }
+
         function test_wheelsOnlyBeforeTheStart() {
             compare(wheels(0).visible, true)
             compare(wheels(1).enabled, true)

@@ -67,7 +67,7 @@ Page {
                 TimeWheels {
                     anchors.centerIn: parent
                     anchors.verticalCenterOffset: offset
-                    visible: countdown.untouched
+                    visible: countdown.ready
                     // Leaves the ring free.
                     pixelSize: ring.width * 0.15
                     seconds: settings.duration
@@ -76,7 +76,7 @@ Page {
 
                 Label {
                     anchors.centerIn: parent
-                    visible: !countdown.untouched
+                    visible: !countdown.ready
                     text: countdown.shownTime
                     font.pixelSize: countdown.duration < 3600000 ? Theme.fontSizeHuge
                                                               : Theme.fontSizeExtraLarge
@@ -92,7 +92,7 @@ Page {
                 Column {
                     id: interval
 
-                    readonly property bool shown: countdown.untouched && settings.announceEnabled
+                    readonly property bool shown: countdown.ready && settings.announceEnabled
 
                     width: parent.width
                     spacing: Theme.paddingMedium
@@ -123,14 +123,11 @@ Page {
                     wrapMode: Text.Wrap
                     color: Theme.secondaryHighlightColor
                     text: {
-                        if (countdown.done) {
-                            return qsTr("Time is up")
-                        }
                         var speaks = countdown.announceEnabled && countdown.announceEvery < countdown.duration
                                 ? qsTr("Speaks every %1").arg(Intervals.describe(countdown.announceEvery / 1000))
                                 : qsTr("Speaks at the end")
                         // The time passed doesn't tell how long the timer is.
-                        return countdown.showLeft || countdown.untouched
+                        return countdown.showLeft || countdown.ready
                                 ? speaks
                                 : qsTr("Runs for %1").arg(Intervals.full(countdown.duration / 1000)) + "\n" + speaks
                     }
@@ -140,15 +137,14 @@ Page {
             Button {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: countdown.running ? qsTr("Pause")
-                                        : countdown.untouched || countdown.done ? qsTr("Start")
-                                                                                : qsTr("Resume")
+                                        : countdown.ready ? qsTr("Start") : qsTr("Resume")
                 onClicked: countdown.running ? countdown.pause() : countdown.start()
             }
 
             Button {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: qsTr("Reset")
-                enabled: !countdown.untouched
+                enabled: !countdown.ready
                 onClicked: countdown.reset()
             }
         }

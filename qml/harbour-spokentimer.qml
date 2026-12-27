@@ -13,6 +13,14 @@ ApplicationWindow {
     // False in the background, and when the screen is off.
     property bool watched: Qt.application.active
 
+    // The cover says that the time is up until someone opens the app, but not
+    // before the end has been said or a notification shown.
+    onWatchedChanged: {
+        if (watched && mainCountdown.done && !mainAnnouncer.speaking) {
+            mainCountdown.reset()
+        }
+    }
+
     // Saved between launches. All times are in whole seconds.
     ConfigurationGroup {
         id: appSettings
