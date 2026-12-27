@@ -129,7 +129,7 @@ class Emma:
         return sound[:quietest * step], sound[(quietest + 2) * step:]
 
     def split_final_s(self, sound):
-        """Cuts where the last vowel or "n" turns into the hiss of the "s"."""
+        """Cuts where the last vowel or "n" turns into the hiss of an "s" or a "t"."""
         step = self.rate // 100
         frames = sound[:len(sound) // step * step].reshape(-1, step)
         power = np.abs(np.fft.rfft(frames * np.hanning(step))) ** 2
@@ -150,6 +150,11 @@ class Emma:
             # "two times" runs together, which leaves a bit of the second "t".
             sound = self.say("two.") if number == 2 else self.split(
                 self.say(word + " times."), 0.3, 0.62)[0]
+            if number in (1, 10) or number > 12:
+                # The "n" runs into the "t" of "times", which sounds like "oned".
+                sound = self.split_final_s(sound)[0][:-self.rate // 50]
+                fade = self.rate // 25
+                sound[-fade:] *= np.linspace(1, 0, fade)
             yield str(number), sound
         for number, word in TENS.items():
             yield str(number), self.split(self.say(word + " two."), 0.42, 0.72)[0]
