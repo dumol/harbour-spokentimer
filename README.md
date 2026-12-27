@@ -19,6 +19,10 @@ in the spec file changes on `main`, a
 [release](https://github.com/dumol/harbour-spokentimer/releases) with the RPM
 is published automatically.
 
+## Contributing
+
+See [AGENTS.md](AGENTS.md), written for people and for AI tools.
+
 ## Credits
 
 Emma's voice was generated with
