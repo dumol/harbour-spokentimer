@@ -63,12 +63,12 @@ class John:
             position += part.num_samples
         raise ValueError(phrase)
 
-    def split_before_s(self, phrase, noise=0.0):
+    def split_at_quietest(self, phrase, speed=1.15, noise=0.0):
         """Like split, but cuts at the quietest point just before the second word.
 
         An "s" fades in early, so cutting in the middle would lose its beginning.
         """
-        first, second = self.split(phrase, noise=noise)
+        first, second = self.split(phrase, speed, noise=noise)
         sound = np.concatenate([first, second])
         step = self.rate // 100
         starts = range(len(first) - 12 * step, len(first), step // 2)
@@ -77,16 +77,22 @@ class John:
 
     def words(self):
         for number in range(1, 20):
-            yield str(number), self.split("%d minute%s." % (number, "" if number == 1 else "s"),
-                                          noise=self.NOISE if number in (6, 7) else 0.0)[0]
+            if number in (2, 3, 4, 13, 14, 15, 16):
+                # These run into the "m" of "minutes", but stop before a "t".
+                yield str(number), self.split_at_quietest("%d times." % number)[0]
+            else:
+                yield str(number), self.split("%d minute%s." % (number, "" if number == 1 else "s"),
+                                              noise=self.NOISE if number in (6, 7) else 0.0)[0]
         # Cut from "40 minutes", "forty" is easily heard as "fourteen" once joined.
         for number, word in TENS.items():
-            yield str(number), self.split(word + " one.", speed=1.0)[0]
-        yield "second", self.split_before_s("1 second.", self.NOISE)[1]
-        yield "seconds", self.split_before_s("5 seconds.", self.NOISE)[1]
-        for unit in ("minute", "hour"):
-            yield unit, self.split("1 %s." % unit)[1]
-            yield unit + "s", self.split("5 %ss." % unit, noise=self.NOISE)[1]
+            yield str(number), self.split_at_quietest(word + " times.", speed=1.0)[0]
+        yield "second", self.split_at_quietest("1 second.", noise=self.NOISE)[1]
+        yield "seconds", self.split_at_quietest("5 seconds.", noise=self.NOISE)[1]
+        yield "minute", self.split("1 minute.")[1]
+        yield "minutes", self.split("5 minutes.", noise=self.NOISE)[1]
+        # Cut from a phrase, these would begin in the middle of a sound.
+        yield "hour", self.say("hour.")[0]
+        yield "hours", self.say("hours.", noise=self.NOISE)[0]
         yield "left", self.split("5 minutes left.", gap=1, noise=self.NOISE)[1]
         yield "time-is-up", self.say("Time is up!")[0]
 
@@ -129,7 +135,7 @@ class Emma:
         return sound[:quietest * step], sound[(quietest + 2) * step:]
 
     def split_final_s(self, sound):
-        """Cuts where the last vowel or "n" turns into the hiss of the "s"."""
+        """Cuts where the last vowel or "n" turns into the hiss of an "s" or a "t"."""
         step = self.rate // 100
         frames = sound[:len(sound) // step * step].reshape(-1, step)
         power = np.abs(np.fft.rfft(frames * np.hanning(step))) ** 2
@@ -143,13 +149,26 @@ class Emma:
         """At the end of a phrase the "s" is long enough to be heard, but soft."""
         start, s = self.split_final_s(self.say(word + "."))
         gain = np.minimum(1.7, 1 + np.arange(len(s)) / (0.01 * self.rate))
-        return np.concatenate([start, s * gain])
+        # Without the fade, "minutes" ends in a tick.
+        return np.concatenate([start, self.fade_out(s * gain, 0.05)])
+
+    def fade_out(self, sound, seconds):
+        count = int(seconds * self.rate)
+        return np.concatenate([sound[:-count], sound[-count:] * np.linspace(1, 0, count)])
 
     def words(self):
         for number, word in enumerate(NUMBERS, 1):
-            # "two times" runs together, which leaves a bit of the second "t".
-            sound = self.say("two.") if number == 2 else self.split(
-                self.say(word + " times."), 0.3, 0.62)[0]
+            if number == 2:
+                # "two times" runs together, and "two" alone starts with a murmur.
+                sound = self.split(self.say("number two."), 0.25, 0.6)[1]
+            else:
+                sound = self.split(self.say(word + " times."), 0.3, 0.62)[0]
+            if number in (1, 10) or number > 12:
+                # The "n" runs into the "t" of "times", which sounds like "oned".
+                sound = self.fade_out(self.split_final_s(sound)[0][:-self.rate // 50], 0.04)
+            elif number in (7, 9, 11):
+                # These stop in the middle of the "n".
+                sound = self.fade_out(sound, 0.04)
             yield str(number), sound
         for number, word in TENS.items():
             yield str(number), self.split(self.say(word + " two."), 0.42, 0.72)[0]
@@ -158,8 +177,9 @@ class Emma:
         yield "hours", hours
         for word in ("minute", "left"):
             yield word, self.say(word + ".")
-        # Something has to follow these, or they end in a stray "a".
-        yield "hour", self.split(self.say("hour two."), 0.4, 0.75)[0]
+        # Left alone, it ends in a stray "a". Cut from a phrase, it ends too early.
+        yield "hour", self.fade_out(self.say("hour.")[:-self.rate // 25], 0.09)
+        # Something has to follow these, or they end in a stray "a" as well.
         for word in ("second", "seconds"):
             rest = self.split(self.say("eight %s two." % word), 0.08, 0.3)[1]
             sound = self.split(rest, 0.5, 0.85)[0]
