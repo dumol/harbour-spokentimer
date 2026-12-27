@@ -208,9 +208,9 @@ Item {
             var line = find(page, function(child) {
                 return child.text !== undefined && String(child.text).indexOf("Speaks") === 0
             })
-            compare(line.text, "Speaks every minute, and at the end")
+            compare(line.text, "Speaks every minute")
             page.settings.announceEvery = 7
-            compare(line.text, "Speaks every 7 seconds, and at the end")
+            compare(line.text, "Speaks every 7 seconds")
         }
 
         function test_about() {

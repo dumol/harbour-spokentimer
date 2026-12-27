@@ -80,7 +80,7 @@ Page {
                         return qsTr("Time is up")
                     }
                     if (countdown.announceEnabled && countdown.announceEvery < countdown.duration) {
-                        return qsTr("Speaks every %1, and at the end")
+                        return qsTr("Speaks every %1")
                                 .arg(Intervals.describe(countdown.announceEvery / 1000))
                     }
                     return qsTr("Speaks at the end")
