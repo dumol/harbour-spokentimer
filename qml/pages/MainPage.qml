@@ -10,6 +10,10 @@ Page {
     property var settings
     property var announcer
 
+    // Whether the timer still has the defaults, and nobody has chosen to keep them.
+    readonly property bool neverSet: !settings.saved && settings.duration === 60
+                                     && settings.announceEvery === 5 && settings.announceEnabled
+
     allowedOrientations: Orientation.All
 
     function openSettings() {
@@ -27,6 +31,7 @@ Page {
             settings.announceEvery = dialog.announceEvery
             settings.sayLeft = dialog.sayLeft
             settings.voice = dialog.voice
+            settings.saved = true
             countdown.reset()
         })
     }
@@ -105,6 +110,18 @@ Page {
                 text: qsTr("Reset")
                 enabled: !countdown.untouched
                 onClicked: countdown.reset()
+            }
+
+            // The settings can't be opened while it runs.
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * x
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.secondaryColor
+                visible: page.neverSet && !countdown.running
+                text: qsTr("Pull down and open Settings to change how long it runs and how often it speaks.")
             }
         }
     }

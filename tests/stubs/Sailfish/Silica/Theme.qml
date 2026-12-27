@@ -9,6 +9,7 @@ QtObject {
     property int fontSizeExtraLarge: 50
     property int fontSizeHuge: 96
     property color primaryColor: "white"
+    property color secondaryColor: "lightgray"
     property color highlightColor: "lightblue"
     property color secondaryHighlightColor: "steelblue"
 }

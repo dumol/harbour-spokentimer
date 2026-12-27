@@ -37,6 +37,12 @@ Item {
             return null
         }
 
+        function hint() {
+            return find(page, function(child) {
+                return child.text !== undefined && String(child.text).indexOf("Pull down") === 0
+            })
+        }
+
         function withText(item, text) {
             var found = find(item, function(child) {
                 return child.text === text && child.clicked !== undefined
@@ -50,6 +56,9 @@ Item {
             app = loader.item
             page = app.pageStack.currentPage
             countdown = page.countdown
+            compare(countdown.duration, 60000)
+            compare(countdown.announceEvery, 5000)
+            compare(hint().visible, true)
             countdown.clock = function() { return root.now }
         }
 
@@ -60,6 +69,7 @@ Item {
             page.settings.announceEvery = 60
             page.settings.sayLeft = false
             page.settings.voice = "emma"
+            page.settings.saved = false
             countdown.reset()
         }
 
@@ -212,6 +222,22 @@ Item {
             compare(line.text, "Runs for 2 minutes\nSpeaks every minute")
             page.settings.announceEvery = 7
             compare(line.text, "Runs for 2 minutes\nSpeaks every 7 seconds")
+        }
+
+        function test_hint() {
+            compare(hint().visible, false)
+            page.settings.duration = 60
+            page.settings.announceEvery = 5
+            compare(hint().visible, true)
+            countdown.start()
+            compare(hint().visible, false)
+            countdown.reset()
+            compare(hint().visible, true)
+            // Saving the defaults keeps them on purpose.
+            withText(page, "Settings").clicked()
+            app.pageStack.currentPage.accept()
+            compare(page.settings.duration, 60)
+            compare(hint().visible, false)
         }
 
         function test_about() {
