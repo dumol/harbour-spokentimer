@@ -58,7 +58,7 @@ Page {
                 color: Theme.highlightColor
                 linkColor: Theme.primaryColor
                 textFormat: Text.StyledText
-                text: "<a href=\"https://github.com/dumol/harbour-spokentimer\">github.com/dumol/harbour-spokentimer</a>"
+                text: "<a href=\"https://github.com/dumol/harbour-spokentimer\">https://github.com/dumol/harbour-spokentimer</a>"
                 onLinkActivated: Qt.openUrlExternally(link)
             }
 

@@ -13,6 +13,14 @@ ApplicationWindow {
     // False in the background, and when the screen is off.
     property bool watched: Qt.application.active
 
+    // The cover says that the time is up until someone opens the app, but not
+    // before the end has been said or a notification shown.
+    onWatchedChanged: {
+        if (watched && mainCountdown.done && mainCountdown.ready) {
+            mainCountdown.reset()
+        }
+    }
+
     // Saved between launches. All times are in whole seconds.
     ConfigurationGroup {
         id: appSettings
@@ -25,8 +33,6 @@ ApplicationWindow {
         // Whether to show and say the time left, instead of the time passed.
         property bool sayLeft: false
         property string voice: "emma"
-        // Whether the settings have ever been saved.
-        property bool saved: false
     }
 
     // What to say when this many milliseconds have passed.
@@ -47,6 +53,7 @@ ApplicationWindow {
         announceEvery: appSettings.announceEvery * 1000
         showLeft: appSettings.sayLeft
         watched: app.watched
+        speaking: mainAnnouncer.speaking
 
         onAnnounce: mainAnnouncer.say(app.phraseAt(elapsed), elapsed / 1000)
         onRewound: lostNotices.clear()

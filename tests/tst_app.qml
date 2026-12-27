@@ -37,10 +37,41 @@ Item {
             return null
         }
 
-        function hint() {
-            return find(page, function(child) {
-                return child.text !== undefined && String(child.text).indexOf("Pull down") === 0
-            })
+        // The wheels for the timer, and those for the interval.
+        function wheels(index) {
+            var found = []
+            function search(item) {
+                if (item.minimum !== undefined && item.chosen !== undefined) {
+                    found.push(item)
+                }
+                for (var i = 0; i < item.children.length; i++) {
+                    search(item.children[i])
+                }
+            }
+            search(page)
+            return found[index]
+        }
+
+        // One wheel of a set: 0 for the hours, 1 for the minutes, 2 for the seconds.
+        function wheel(set, index) {
+            return wheels(set).children[index].children[0]
+        }
+
+        // Turns a wheel slowly, by whole numbers.
+        function drag(wheel, steps) {
+            tryCompare(wheel, "_position", wheel._target)
+            var x = wheel.width / 2
+            var y = wheel.height / 2
+            var way = -steps * wheel._step
+            mousePress(wheel, x, y)
+            // The first bit only starts the turn.
+            y += way < 0 ? -20 : 20
+            mouseMove(wheel, x, y)
+            for (var i = 1; i <= 10; i++) {
+                mouseMove(wheel, x, y + way * i / 10)
+            }
+            wait(100)
+            mouseRelease(wheel, x, y + way)
         }
 
         function withText(item, text) {
@@ -58,7 +89,8 @@ Item {
             countdown = page.countdown
             compare(countdown.duration, 60000)
             compare(countdown.announceEvery, 5000)
-            compare(hint().visible, true)
+            compare(wheels(0).seconds, 60)
+            compare(wheels(1).seconds, 5)
             countdown.clock = function() { return root.now }
         }
 
@@ -69,7 +101,6 @@ Item {
             page.settings.announceEvery = 60
             page.settings.sayLeft = false
             page.settings.voice = "emma"
-            page.settings.saved = false
             countdown.reset()
         }
 
@@ -193,19 +224,134 @@ Item {
             compare(first.shown, false)
         }
 
-        function test_settings() {
-            withText(page, "Settings").clicked()
-            var dialog = app.pageStack.currentPage
-            compare(dialog.duration, 120)
-            var minutes = find(dialog, function(child) { return child.label === "Minutes" })
-            minutes.value = 0
-            compare(dialog.canAccept, false)
-            minutes.value = 5
-            compare(dialog.canAccept, true)
-            dialog.accept()
-            compare(app.pageStack.currentPage, page)
-            compare(page.settings.duration, 300)
-            compare(countdown.format(countdown.remaining), "5:00")
+        function test_wheels() {
+            compare(countdown.shownTime, "2:00")
+            drag(wheel(0, 1), 1)
+            compare(page.settings.duration, 180)
+            drag(wheel(0, 2), -1)
+            compare(page.settings.duration, 239)
+            drag(wheel(1, 1), -1)
+            // Zero is too short, so the seconds turn to the shortest time.
+            compare(page.settings.announceEvery, 5)
+            compare(wheel(1, 2).value, 5)
+            drag(wheel(1, 2), -1)
+            compare(page.settings.announceEvery, 5)
+            tryCompare(wheel(1, 2), "_position", 5)
+            // Tapping the number above or below.
+            mouseClick(wheel(1, 2), 20, wheel(1, 2).height - 5)
+            compare(page.settings.announceEvery, 6)
+            mouseClick(wheel(1, 2), 20, wheel(1, 2).height / 2)
+            compare(page.settings.announceEvery, 6)
+        }
+
+        function test_wheelsKeepTheTouch() {
+            var flickable = find(page, function(child) { return child.contentY !== undefined })
+            var moved = 0
+            function count() { moved++ }
+            flickable.contentYChanged.connect(count)
+            drag(wheel(0, 1), -1)
+            compare(moved, 0)
+            compare(page.settings.duration, 60)
+            // The same drag elsewhere does move the page.
+            mousePress(page, 20, 60)
+            for (var i = 1; i <= 10; i++) {
+                mouseMove(page, 20, 60 + 10 * i)
+            }
+            mouseRelease(page, 20, 160)
+            verify(moved > 0)
+            flickable.contentYChanged.disconnect(count)
+            tryCompare(flickable, "contentY", 0)
+        }
+
+        function test_wheelsComeBackAtTheEnd() {
+            page.settings.duration = 90
+            page.settings.announceEvery = 7
+            countdown.start()
+            compare(wheels(0).visible, false)
+            root.now += 90000
+            tryCompare(countdown, "done", true)
+            // Not before the end has been said.
+            compare(page.announcer.speaking, true)
+            compare(wheels(0).visible, false)
+            compare(wheels(1).enabled, false)
+            compare(countdown.shownTime, "1:30")
+            compare(countdown.shownPart, 1)
+            verify(find(page, function(child) { return child.text === "Time is up" }).visible)
+            withText(page, "Start")
+            tryCompare(page.announcer, "speaking", false, 10000)
+            compare(wheels(0).visible, true)
+            compare(wheels(0).seconds, 90)
+            compare(wheels(1).enabled, true)
+            compare(wheels(1).seconds, 7)
+            compare(countdown.shownPart, 0)
+            compare(withText(page, "Reset").enabled, false)
+            // Turned without a reset, it starts with the new time.
+            drag(wheel(0, 1), 1)
+            compare(page.settings.duration, 150)
+            withText(page, "Start").clicked()
+            compare(countdown.running, true)
+            compare(countdown.remaining, 150000)
+        }
+
+        function test_wheelsComeBackDuringACall() {
+            block(true)
+            countdown.start()
+            root.now += 120000
+            tryCompare(countdown, "done", true)
+            compare(wheels(0).visible, false)
+            tryCompare(page.announcer, "speaking", false, 10000)
+            compare(wheels(0).visible, true)
+            compare(notices().endNotice.shown, true)
+        }
+
+        function test_resetWhileTheEndIsSaid() {
+            countdown.start()
+            root.now += 120000
+            tryCompare(page.announcer, "speaking", true)
+            withText(page, "Reset").clicked()
+            compare(wheels(0).visible, true)
+        }
+
+        function test_openingTheAppClearsTheCover() {
+            var label = find(app.coverItem, function(child) { return child.fontSizeMode !== undefined })
+            countdown.start()
+            app.watched = false
+            root.now += 120000
+            tryCompare(countdown, "done", true)
+            tryCompare(page.announcer, "speaking", true)
+            // Too early, so that a lost end still gets its notification.
+            app.watched = true
+            compare(label.text, "Time is up")
+            tryCompare(page.announcer, "speaking", false, 10000)
+            app.watched = false
+            compare(label.text, "Time is up")
+            app.watched = true
+            compare(label.text, "2:00")
+        }
+
+        function test_labels() {
+            var timer = find(page, function(child) { return child.text === "Timer" })
+            var interval = find(page, function(child) { return child.text === "Interval" })
+            var middle = timer.mapToItem(page, timer.width / 2, 0).x
+            compare(Math.round(middle), Math.round(page.width / 2))
+            compare(interval.parent.shown, true)
+            countdown.start()
+            compare(timer.visible, true)
+            compare(interval.parent.shown, false)
+        }
+
+        function test_wheelsOnlyBeforeTheStart() {
+            compare(wheels(0).visible, true)
+            compare(wheels(1).enabled, true)
+            countdown.start()
+            compare(wheels(0).visible, false)
+            compare(wheels(1).enabled, false)
+            countdown.pause()
+            countdown.reset()
+            compare(wheels(0).visible, true)
+            page.settings.announceEnabled = false
+            compare(wheels(1).enabled, false)
+            verify(find(page, function(child) { return child.text === "Speaks at the end" }).visible)
         }
 
         function test_settingsWaitWhileRunning() {
@@ -216,33 +362,21 @@ Item {
         }
 
         function test_speaksEvery() {
+            countdown.start()
             var line = find(page, function(child) {
-                return child.text !== undefined && String(child.text).indexOf("Speaks") >= 0
+                return child.text !== undefined && String(child.text).indexOf("Runs for") >= 0
             })
             compare(line.text, "Runs for 2 minutes\nSpeaks every minute")
             page.settings.announceEvery = 7
             compare(line.text, "Runs for 2 minutes\nSpeaks every 7 seconds")
         }
 
-        function test_hint() {
-            compare(hint().visible, false)
-            page.settings.duration = 60
-            page.settings.announceEvery = 5
-            compare(hint().visible, true)
-            countdown.start()
-            compare(hint().visible, false)
-            countdown.reset()
-            compare(hint().visible, true)
-            // Saving the defaults keeps them on purpose.
-            withText(page, "Settings").clicked()
-            app.pageStack.currentPage.accept()
-            compare(page.settings.duration, 60)
-            compare(hint().visible, false)
-        }
-
         function test_about() {
             withText(page, "About").clicked()
             verify(app.pageStack.currentPage !== page)
+            verify(find(app.pageStack.currentPage, function(child) {
+                return String(child.text).indexOf(">https://github.com/dumol/harbour-spokentimer<") > 0
+            }))
             app.pageStack.pop()
         }
 
@@ -308,7 +442,7 @@ Item {
         function test_cover() {
             var label = find(app.coverItem, function(child) { return child.fontSizeMode !== undefined })
             var actions = find(app.coverItem, function(child) { return child.actions !== undefined }).actions
-            compare(label.text, "0:00")
+            compare(label.text, "2:00")
             actions[1].triggered()
             compare(countdown.running, true)
             root.now += 30000
@@ -317,7 +451,7 @@ Item {
             tryCompare(countdown, "done", true)
             compare(label.text, "Time is up")
             actions[0].triggered()
-            compare(label.text, "0:00")
+            compare(label.text, "2:00")
             compare(countdown.running, false)
         }
     }

@@ -11,14 +11,18 @@ Item {
     readonly property bool running: _running
     readonly property int remaining: _remaining
     readonly property bool done: _remaining === 0
-    readonly property bool untouched: !_running && _remaining === duration
+    // Whether it would start from the beginning, so that the times can be set.
+    // At the end, that is only once the end has been said.
+    readonly property bool ready: !_running && (done ? !speaking : _remaining === duration)
+    property bool speaking: false
 
-    // What to show: the time left, or by default the time passed.
+    // What to show: the time left, or by default the time passed. Before the
+    // start it is the whole time in both cases.
     property bool showLeft: false
-    readonly property string shownTime: format(showLeft ? _remaining
+    readonly property string shownTime: format(ready ? duration : showLeft ? _remaining
                                                         : duration - Math.ceil(_remaining / 1000) * 1000)
-    readonly property real shownPart: duration > 0
-                                      ? (showLeft ? _remaining : duration - _remaining) / duration : 0
+    readonly property real shownPart: ready ? (showLeft ? 1 : 0)
+                                            : (showLeft ? _remaining : duration - _remaining) / duration
 
     // The time passed that will be announced next.
     readonly property int nextAnnouncement: announceEnabled && announceEvery > 0

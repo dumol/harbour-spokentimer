@@ -75,9 +75,10 @@ TestCase {
     }
 
     function test_shownTime() {
-        compare(countdown.shownTime, "0:00")
+        compare(countdown.shownTime, "2:00")
         compare(countdown.shownPart, 0)
         countdown.start()
+        compare(countdown.shownTime, "0:00")
         advance(29.5)
         compare(countdown.shownTime, "0:29")
         advance(0.5)
@@ -89,7 +90,8 @@ TestCase {
         countdown.showLeft = false
         advance(90)
         compare(countdown.shownTime, "2:00")
-        compare(countdown.shownPart, 1)
+        compare(countdown.shownPart, 0)
+        compare(countdown.ready, true)
     }
 
     function test_format() {
@@ -128,7 +130,7 @@ TestCase {
         advance(70)
         countdown.reset()
         compare(countdown.running, false)
-        compare(countdown.untouched, true)
+        compare(countdown.ready, true)
     }
 
     function test_longGapSaysOnlyTheLatest() {

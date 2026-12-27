@@ -51,6 +51,8 @@ the cover and the voice always tell the same time, either passed or left.
   asks to be woken 10 to 15 seconds early. A `Timer` does not run during sleep.
 - **Nothing is said late.** What could not be said during a call becomes a
   notification: one for the first loss, and one for the end if that is lost too.
+- **`Wheel.qml` handles the touch itself** and is not a `PathView`, because dragging
+  down on the page also opens the menu.
 - **The ring is drawn on a `Canvas`**, because Silica's `ProgressCircle` runs an
   animation of its own.
 - **The `.desktop` file has no `OrganizationName` or `ApplicationName`**, because
