@@ -1,4 +1,4 @@
-// What to say, as the names of the recordings in voice/ separated by spaces.
+// What to say, as the names of a voice's recordings separated by spaces.
 // Times are in seconds.
 .pragma library
 

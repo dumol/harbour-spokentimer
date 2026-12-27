@@ -2,6 +2,7 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "../components"
 import "../components/Phrases.js" as Phrases
+import "../components/Voices.js" as Voices
 
 Dialog {
     id: dialog
@@ -11,6 +12,7 @@ Dialog {
     property bool announceEnabled
     property int announceEvery
     property bool sayLeft
+    property string voice
     property var announcer
 
     // Leaves enough time to finish speaking.
@@ -26,6 +28,7 @@ Dialog {
             announceEnabled = announceSwitch.checked
             announceEvery = announceSliders.seconds
             sayLeft = leftSwitch.checked
+            voice = Voices.list[voiceBox.currentIndex].id
         }
     }
 
@@ -88,6 +91,18 @@ Dialog {
                             : qsTr("Says how much time has passed, this often and when the time is up.")
             }
 
+            ComboBox {
+                id: voiceBox
+
+                label: qsTr("Voice")
+                currentIndex: Voices.indexOf(dialog.voice)
+                // In the order of Voices.list.
+                menu: ContextMenu {
+                    MenuItem { text: Voices.list[0].name }
+                    MenuItem { text: Voices.list[1].name }
+                }
+            }
+
             Item { width: 1; height: Theme.paddingLarge }
 
             Button {
@@ -95,7 +110,8 @@ Dialog {
                 text: qsTr("Test voice")
                 onClicked: {
                     var time = announceSwitch.checked && dialog.canAccept ? announceSliders.seconds : 60
-                    dialog.announcer.say(Phrases.time(time) + (leftSwitch.checked ? " left" : ""), 0)
+                    dialog.announcer.say(Voices.list[voiceBox.currentIndex].id + " " + Phrases.time(time)
+                                         + (leftSwitch.checked ? " left" : ""), 0)
                 }
             }
         }

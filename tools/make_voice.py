@@ -1,109 +1,201 @@
 #!/usr/bin/env python3
-"""Regenerates the recordings in voice/ and their lengths in WordLengths.js.
+"""Regenerates the recordings of a voice, and their lengths in WordLengths.js.
 
-Every word is cut out of a whole phrase, such as "5 minutes", so that the words
-still sound natural when the app joins them again.
+Every word is cut out of a phrase, such as "5 minutes", so that the words still
+sound natural when the app joins them again.
 
-Needs opusenc from opus-tools, `pip install "piper-tts[alignment]"` and the en_US-ljspeech-high voice
-for Piper, which was trained on the public domain LJ Speech recordings.
+Needs opusenc from opus-tools, numpy, and for each voice:
+  john  `pip install "piper-tts[alignment]"` and Piper's en_US-john-medium
+  emma  `pip install sherpa-onnx` and kokoro-multi-lang-v1_0 from sherpa-onnx
 
-Usage: make_voice.py path/to/en_US-ljspeech-high.onnx
+Usage: make_voice.py john path/to/en_US-john-medium.onnx
+       make_voice.py emma path/to/kokoro-multi-lang-v1_0
 """
 import io
 import json
 import os
+import re
 import subprocess
 import sys
+import tempfile
 import wave
 
 import numpy as np
-from piper_tts import PiperVoice, SynthesisConfig
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FOLDER = os.path.join(ROOT, "voice")
+LENGTHS = os.path.join(ROOT, "qml", "components", "WordLengths.js")
 LOUDNESS = 0.16
-
-voice = PiperVoice.load(sys.argv[1], include_alignments=True)
-rate = voice.config.sample_rate
-
-
-def say(phrase, speed=1.15):
-    """Speaks a phrase, and returns the sound and the phonemes with their lengths."""
-    # No random variation, so that every recording sounds alike.
-    config = SynthesisConfig(length_scale=speed, noise_scale=0.0, noise_w_scale=0.0)
-    chunk, = voice.synthesize(phrase, config, include_alignments=True)
-    return chunk.audio_float_array, chunk.phoneme_alignments
+NUMBERS = ("one two three four five six seven eight nine ten eleven twelve thirteen "
+           "fourteen fifteen sixteen seventeen eighteen nineteen").split()
+TENS = {20: "twenty", 30: "thirty", 40: "forty", 50: "fifty"}
 
 
-def split(phrase, speed=1.15, gap=0):
-    """Speaks a phrase, and cuts it in two between words, by default the first two."""
-    sound, parts = say(phrase, speed)
-    position = 0
-    for part in parts:
-        if part.phoneme == " ":
-            if gap == 0:
-                middle = position + part.num_samples // 2
-                return sound[:middle], sound[middle:]
-            gap -= 1
-        position += part.num_samples
-    raise ValueError(phrase)
+class John:
+    """A voice for Piper, which tells where each sound begins."""
+
+    def __init__(self, path):
+        from piper_tts import PiperVoice
+        self.voice = PiperVoice.load(path, include_alignments=True)
+        self.rate = self.voice.config.sample_rate
+
+    def say(self, phrase, speed=1.15):
+        from piper_tts import SynthesisConfig
+        # No random variation, so that every recording sounds alike.
+        config = SynthesisConfig(length_scale=speed, noise_scale=0.0, noise_w_scale=0.0)
+        chunk, = self.voice.synthesize(phrase, config, include_alignments=True)
+        return chunk.audio_float_array, chunk.phoneme_alignments
+
+    def split(self, phrase, speed=1.15, gap=0):
+        """Cuts a phrase in two between words, by default the first two."""
+        sound, parts = self.say(phrase, speed)
+        position = 0
+        for part in parts:
+            if part.phoneme == " ":
+                if gap == 0:
+                    middle = position + part.num_samples // 2
+                    return sound[:middle], sound[middle:]
+                gap -= 1
+            position += part.num_samples
+        raise ValueError(phrase)
+
+    def split_before_s(self, phrase):
+        """Like split, but cuts at the quietest point just before the second word.
+
+        An "s" fades in early, so cutting in the middle would lose its beginning.
+        """
+        first, second = self.split(phrase)
+        sound = np.concatenate([first, second])
+        step = self.rate // 100
+        starts = range(len(first) - 12 * step, len(first), step // 2)
+        cut = min(starts, key=lambda i: np.mean(sound[i:i + step] ** 2)) + step // 2
+        return sound[:cut], sound[cut:]
+
+    def words(self):
+        for number in range(1, 20):
+            yield str(number), self.split("%d minute%s." % (number, "" if number == 1 else "s"))[0]
+        # Cut from "40 minutes", "forty" is easily heard as "fourteen" once joined.
+        for number, word in TENS.items():
+            yield str(number), self.split(word + " one.", speed=1.0)[0]
+        yield "second", self.split_before_s("1 second.")[1]
+        yield "seconds", self.split_before_s("5 seconds.")[1]
+        for unit in ("minute", "hour"):
+            yield unit, self.split("1 %s." % unit)[1]
+            yield unit + "s", self.split("5 %ss." % unit)[1]
+        yield "left", self.split("5 minutes left.", gap=1)[1]
+        yield "time-is-up", self.say("Time is up!")[0]
 
 
-def split_before_s(phrase):
-    """Like split, but cuts at the quietest point just before the second word.
+class Emma:
+    """A voice for Kokoro. Phrases are cut at the silence that comes before a "t"."""
 
-    An "s" fades in early, so cutting in the middle would lose its beginning.
-    """
-    first, second = split(phrase)
-    sound = np.concatenate([first, second])
-    step = rate // 100
-    starts = range(len(first) - 12 * step, len(first), step // 2)
-    cut = min(starts, key=lambda i: np.mean(sound[i:i + step] ** 2)) + step // 2
-    return sound[:cut], sound[cut:]
+    def __init__(self, path):
+        import sherpa_onnx
+        with open(os.path.join(path, "lexicon-gb-en.txt")) as file:
+            lexicon = file.read()
+        # The lexicon lacks "seconds", which would be skipped.
+        sounds = re.search(r"^second (.*)$", lexicon, re.MULTILINE).group(1)
+        with tempfile.NamedTemporaryFile("w", suffix=".txt") as file:
+            file.write(lexicon.rstrip("\n") + "\nseconds " + sounds + " z\n")
+            file.flush()
+            self.voice = sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(
+                model=sherpa_onnx.OfflineTtsModelConfig(
+                    kokoro=sherpa_onnx.OfflineTtsKokoroModelConfig(
+                        model=os.path.join(path, "model.onnx"),
+                        voices=os.path.join(path, "voices.bin"),
+                        tokens=os.path.join(path, "tokens.txt"),
+                        data_dir=os.path.join(path, "espeak-ng-data"),
+                        lexicon=file.name))))
+        self.rate = self.voice.sample_rate
+
+    def say(self, phrase):
+        sound = np.array(self.voice.generate(phrase, sid=21, speed=0.95).samples)
+        loud = np.flatnonzero(np.abs(sound) > 0.04 * np.abs(sound).max())
+        return sound[max(0, loud[0] - self.rate // 100):loud[-1] + self.rate // 75]
+
+    def split(self, sound, start, end):
+        """Cuts at the quietest point between two fractions of the length."""
+        step = self.rate // 200
+        loudness = [np.mean(sound[i:i + 4 * step] ** 2)
+                    for i in range(0, len(sound) - 4 * step, step)]
+        first = int(start * len(loudness))
+        quietest = first + int(np.argmin(loudness[first:int(end * len(loudness))]))
+        # Leaves out the quietest point, which may touch the sound after it.
+        return sound[:quietest * step], sound[(quietest + 2) * step:]
+
+    def words(self):
+        for number, word in enumerate(NUMBERS, 1):
+            # "two times" runs together, which leaves a bit of the second "t".
+            sound = self.say("two.") if number == 2 else self.split(
+                self.say(word + " times."), 0.3, 0.62)[0]
+            yield str(number), sound
+        for number, word in TENS.items():
+            yield str(number), self.split(self.say(word + " two."), 0.42, 0.72)[0]
+        for word in ("minute", "left"):
+            yield word, self.say(word + ".")
+        # Something has to follow these, or they end in a stray "a".
+        for word in ("minutes", "hour", "hours"):
+            yield word, self.split(self.say(word + " two."), 0.4, 0.75)[0]
+        for word in ("second", "seconds"):
+            rest = self.split(self.say("eight %s two." % word), 0.08, 0.3)[1]
+            yield word, self.split(rest, 0.5, 0.85)[0]
+        yield "time-is-up", self.say("Time is up!")
 
 
-def save(name, sound, pause=0.0):
+def pause_before(name):
+    """How long to wait before a word, in seconds, once it is joined to others."""
+    if name in ("second", "seconds"):
+        return 0.07
+    if name == "time-is-up":
+        return 0.3
+    # Separates the units from the tens, as in "20 4".
+    return 0.08 if len(name) == 1 else 0.0
+
+
+def finish(sound, rate, pause):
     loud = np.flatnonzero(np.abs(sound) > 0.01)
+    # Drops a breath after the word.
+    gaps = np.flatnonzero(np.diff(loud) > rate // 5)
+    if len(gaps) > 0:
+        loud = loud[:gaps[0] + 1]
     sound = sound[max(0, loud[0] - rate // 200):loud[-1] + rate // 100].copy()
     active = sound[np.abs(sound) > 0.02]
     sound *= min(LOUDNESS / np.sqrt(np.mean(active ** 2)), 0.95 / np.abs(sound).max())
     fade = np.linspace(0, 1, rate // 200)
     sound[:len(fade)] *= fade
     sound[-len(fade):] *= fade[::-1]
-    write(name, np.concatenate([np.zeros(int(pause * rate)), sound]))
+    return np.concatenate([np.zeros(int(pause * rate)), sound])
 
 
-def write(name, sound):
+def write(path, sound, rate):
+    """Returns the length in milliseconds."""
     buffer = io.BytesIO()
     with wave.open(buffer, "wb") as out:
         out.setparams((1, 2, rate, 0, "NONE", None))
         out.writeframes((sound * 32767).astype("<i2").tobytes())
     subprocess.run(["opusenc", "--quiet", "--bitrate", "24", "--speech", "--padding", "0",
-                    "--serial", "1", "-", os.path.join(FOLDER, name + ".opus")],
-                   input=buffer.getvalue(), check=True)
-    lengths[name] = round(1000 * len(sound) / rate)
+                    "--serial", "1", "-", path], input=buffer.getvalue(), check=True)
+    return round(1000 * len(sound) / rate)
 
 
-lengths = {}
-os.makedirs(FOLDER, exist_ok=True)
-# Played first, to wake up the audio output.
-write("silence", np.zeros(rate // 10))
-for number in range(1, 20):
-    save(str(number), split("%d minute%s." % (number, "" if number == 1 else "s"))[0])
-# Cut from "40 minutes", "forty" is easily heard as "fourteen" once joined.
-for number, word in ((20, "twenty"), (30, "thirty"), (40, "forty"), (50, "fifty")):
-    save(str(number), split(word + " one.", speed=1.0)[0])
-# "seconds" needs a short pause before it, or it runs into the number.
-save("second", split_before_s("1 second.")[1], pause=0.07)
-save("seconds", split_before_s("5 seconds.")[1], pause=0.07)
-for unit in ("minute", "hour"):
-    save(unit, split("1 %s." % unit)[1])
-    save(unit + "s", split("5 %ss." % unit)[1])
+def main():
+    name, path = sys.argv[1:]
+    voice = {"john": John, "emma": Emma}[name](path)
+    folder = os.path.join(ROOT, "voice", name)
+    os.makedirs(folder, exist_ok=True)
+    # Played first, to wake up the audio output.
+    lengths = {"silence": write(os.path.join(folder, "silence.opus"),
+                                np.zeros(voice.rate // 10), voice.rate)}
+    for word, sound in voice.words():
+        sound = finish(sound, voice.rate, pause_before(word))
+        lengths[word] = write(os.path.join(folder, word + ".opus"), sound, voice.rate)
 
-save("left", split("5 minutes left.", gap=1)[1])
-# Follows the last time, so it starts with a longer pause.
-save("time-is-up", say("Time is up!")[0], pause=0.3)
+    with open(LENGTHS) as file:
+        everything = json.loads(re.search(r"\{.*\}", file.read(), re.DOTALL).group())
+    everything[name] = lengths
+    with open(LENGTHS, "w") as out:
+        out.write("// Made by tools/make_voice.py. The length of each recording in milliseconds.\n"
+                  ".pragma library\n\nvar lengths = %s\n"
+                  % json.dumps(everything, indent=4, sort_keys=True))
 
-with open(os.path.join(ROOT, "qml", "components", "WordLengths.js"), "w") as out:
-    out.write("// Made by tools/make_voice.py. The length of each recording in milliseconds.\n"
-              ".pragma library\n\nvar lengths = %s\n" % json.dumps(lengths, indent=4))
+
+main()

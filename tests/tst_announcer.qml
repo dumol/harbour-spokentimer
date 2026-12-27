@@ -3,12 +3,13 @@ import QtTest 1.1
 import QtMultimedia 5.6
 import "../qml/components"
 import "../qml/components/Phrases.js" as Phrases
+import "../qml/components/Voices.js" as Voices
 import "../qml/components/WordLengths.js" as WordLengths
 
 Item {
     Announcer {
         id: announcer
-        upcoming: "1 minute"
+        upcoming: "emma 1 minute"
     }
 
     SignalSpy {
@@ -57,12 +58,12 @@ Item {
             announcer._players.forEach(function(player) { player.stuck = false })
             block(false)
             tryCompare(announcer, "speaking", false, 10000)
-            announcer.upcoming = "1 minute"
-            tryCompare(announcer, "_loadedPhrase", "1 minute", 5000)
+            announcer.upcoming = "emma 1 minute"
+            tryCompare(announcer, "_loadedPhrase", "emma 1 minute", 5000)
         }
 
         function test_reportsWhatIsSaid() {
-            announcer.say("1 minute", 60)
+            announcer.say("emma 1 minute", 60)
             tryCompare(announcer, "speaking", false, 10000)
             compare(saidSpy.count, 1)
             compare(lostSpy.count, 0)
@@ -71,14 +72,14 @@ Item {
         function test_reportsWhatIsLost() {
             var before = interruptions()
             block(true)
-            announcer.say("1 minute", 60)
+            announcer.say("emma 1 minute", 60)
             tryCompare(announcer, "speaking", false, 10000)
             compare(saidSpy.count, 0)
             compare(lostSpy.count, 1)
             compare(lostSpy.signalArguments[0][0], 60)
             // The next one is said, once the system allows it.
             block(false)
-            announcer.say("1 minute", 60)
+            announcer.say("emma 1 minute", 60)
             tryCompare(announcer, "speaking", false, 10000)
             compare(saidSpy.count, 1)
             compare(lostSpy.count, 1)
@@ -95,7 +96,9 @@ Item {
         function checkLengths(time) {
             [false, true].forEach(function(sayLeft) {
                 Phrases.announcement(time, 86400, sayLeft).split(" ").concat("time-is-up").forEach(function(word) {
-                    verify(word === "" || WordLengths.lengths[word] > 0, word)
+                    Voices.list.forEach(function(voice) {
+                        verify(word === "" || WordLengths.lengths[voice.id][word] > 0, voice.id + " " + word)
+                    })
                 })
             })
         }
@@ -106,23 +109,33 @@ Item {
         }
 
         function test_loadsTheNextTimeEarly() {
-            tryCompare(announcer, "_loadedPhrase", "1 minute")
+            tryCompare(announcer, "_loadedPhrase", "emma 1 minute")
             compare(loadedWords(), "silence 1 minute")
-            announcer.say("1 minute", 60)
-            announcer.upcoming = "2 minutes"
+            announcer.say("emma 1 minute", 60)
+            announcer.upcoming = "emma 2 minutes"
             compare(loadedWords(), "silence 1 minute")
             tryCompare(announcer, "speaking", false)
-            tryCompare(announcer, "_loadedPhrase", "2 minutes")
+            tryCompare(announcer, "_loadedPhrase", "emma 2 minutes")
             compare(loadedWords(), "silence 2 minutes")
             compare(interruptions(), 0)
         }
 
+        function test_changesTheVoice() {
+            var before = interruptions()
+            verify(String(announcer._players[1].source).indexOf("/emma/1.opus") > 0)
+            announcer.upcoming = "john 1 minute"
+            tryCompare(announcer, "_loadedPhrase", "john 1 minute")
+            compare(loadedWords(), "silence 1 minute")
+            verify(String(announcer._players[1].source).indexOf("/john/1.opus") > 0)
+            compare(interruptions(), before)
+        }
+
         function test_waitsForItsTurn() {
-            announcer.say("40 5 seconds", 45)
-            announcer.say("1 minute", 60)
-            announcer.say("2 minutes", 120)
-            tryCompare(announcer, "_speakPhrase", "2 minutes")
-            tryCompare(announcer, "_loadedPhrase", "2 minutes")
+            announcer.say("emma 40 5 seconds", 45)
+            announcer.say("emma 1 minute", 60)
+            announcer.say("emma 2 minutes", 120)
+            tryCompare(announcer, "_speakPhrase", "emma 2 minutes")
+            tryCompare(announcer, "_loadedPhrase", "emma 2 minutes")
             compare(loadedWords(), "silence 2 minutes")
             tryCompare(announcer, "speaking", false)
             compare(interruptions(), 0)
@@ -130,7 +143,7 @@ Item {
 
         function test_givesUpWhenItCannotPlay() {
             announcer._players[0].stuck = true
-            announcer.say("2 minutes 30 seconds", 150)
+            announcer.say("emma 2 minutes 30 seconds", 150)
             verify(announcer.speaking)
             tryCompare(announcer, "speaking", false, 6000)
         }

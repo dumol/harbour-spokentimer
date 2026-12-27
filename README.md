@@ -21,9 +21,11 @@ is published automatically.
 
 ## Credits
 
-The voice was generated with [Piper](https://github.com/OHF-Voice/piper1-gpl),
-using a voice trained on the public domain
-[LJ Speech](https://keithito.com/LJ-Speech-Dataset/) recordings.
+Emma's voice was generated with
+[Kokoro](https://huggingface.co/hexgrad/Kokoro-82M). John's voice was generated
+with [Piper](https://github.com/OHF-Voice/piper1-gpl), using a
+[voice](https://brycebeattie.com/files/tts/) trained on public domain
+[LibriVox](https://librivox.org) recordings.
 
 ## License
 

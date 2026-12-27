@@ -18,6 +18,7 @@ Page {
             announceEnabled: settings.announceEnabled,
             announceEvery: settings.announceEvery,
             sayLeft: settings.sayLeft,
+            voice: settings.voice,
             announcer: announcer
         })
         dialog.accepted.connect(function() {
@@ -25,6 +26,7 @@ Page {
             settings.announceEnabled = dialog.announceEnabled
             settings.announceEvery = dialog.announceEvery
             settings.sayLeft = dialog.sayLeft
+            settings.voice = dialog.voice
             countdown.reset()
         })
     }

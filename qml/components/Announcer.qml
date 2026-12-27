@@ -2,8 +2,8 @@ import QtQuick 2.6
 import QtMultimedia 5.6
 import "WordLengths.js" as WordLengths
 
-// Says a phrase from Phrases.js, such as "2 minutes" or "1 hour 40 5 minutes left",
-// by joining recordings of single words.
+// Says a phrase by joining recordings of single words. A phrase names the voice,
+// and then the words from Phrases.js, such as "emma 1 hour 40 5 minutes left".
 //
 // Starting a compressed recording takes a while. So every word of a phrase gets
 // a player of its own, which is loaded early and then only has to be started.
@@ -32,6 +32,8 @@ Item {
     // The players, in the order of the words.
     property var _players: []
 
+    // Of the loaded phrase.
+    property string _voice
     // The recordings to play, in order.
     property var _words: []
     property string _speakPhrase
@@ -80,13 +82,15 @@ Item {
     function _load(phrase) {
         // The silence wakes up the audio output, and waits until the system
         // lets the app play.
-        _words = ["silence"].concat(phrase.split(" "))
+        var words = phrase.split(" ")
+        _voice = words[0]
+        _words = ["silence"].concat(words.slice(1))
         _loadedPhrase = phrase
         _loadStart = clock()
         _next = 0
         _words.forEach(function(word, i) {
             var player = _players[i]
-            var source = Qt.resolvedUrl("../../voice/" + word + ".opus")
+            var source = Qt.resolvedUrl("../../voice/" + _voice + "/" + word + ".opus")
             if (player.source.toString() === source.toString()) {
                 if (player.status === MediaPlayer.Loaded) {
                     return
@@ -127,7 +131,7 @@ Item {
             return
         }
         _players[_next].play()
-        _wordTime += WordLengths.lengths[_words[_next]]
+        _wordTime += WordLengths.lengths[_voice][_words[_next]]
         _next++
         wordTimer.interval = Math.max(1, _wordTime - clock())
         wordTimer.restart()
