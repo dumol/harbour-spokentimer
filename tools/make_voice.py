@@ -27,17 +27,24 @@ voice = PiperVoice.load(sys.argv[1], include_alignments=True)
 rate = voice.config.sample_rate
 
 
-def split(phrase, speed=1.15):
-    """Speaks a phrase of two words, and returns the sound of each."""
+def say(phrase, speed=1.15):
+    """Speaks a phrase, and returns the sound and the phonemes with their lengths."""
     # No random variation, so that every recording sounds alike.
     config = SynthesisConfig(length_scale=speed, noise_scale=0.0, noise_w_scale=0.0)
     chunk, = voice.synthesize(phrase, config, include_alignments=True)
-    sound = chunk.audio_float_array
+    return chunk.audio_float_array, chunk.phoneme_alignments
+
+
+def split(phrase, speed=1.15, gap=0):
+    """Speaks a phrase, and cuts it in two between words, by default the first two."""
+    sound, parts = say(phrase, speed)
     position = 0
-    for part in chunk.phoneme_alignments:
+    for part in parts:
         if part.phoneme == " ":
-            middle = position + part.num_samples // 2
-            return sound[:middle], sound[middle:]
+            if gap == 0:
+                middle = position + part.num_samples // 2
+                return sound[:middle], sound[middle:]
+            gap -= 1
         position += part.num_samples
     raise ValueError(phrase)
 
@@ -92,6 +99,10 @@ save("seconds", split_before_s("5 seconds.")[1], pause=0.07)
 for unit in ("minute", "hour"):
     save(unit, split("1 %s." % unit)[1])
     save(unit + "s", split("5 %ss." % unit)[1])
+
+save("left", split("5 minutes left.", gap=1)[1])
+# Follows the last time, so it starts with a longer pause.
+save("time-is-up", say("Time is up!")[0], pause=0.3)
 
 with open(os.path.join(ROOT, "qml", "components", "WordLengths.js"), "w") as out:
     out.write("// Made by tools/make_voice.py. The length of each recording in milliseconds.\n"

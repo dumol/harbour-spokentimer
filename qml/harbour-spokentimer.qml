@@ -3,6 +3,7 @@ import Sailfish.Silica 1.0
 import Nemo.Configuration 1.0
 import Nemo.KeepAlive 1.2
 import "components"
+import "components/Phrases.js" as Phrases
 import "cover"
 import "pages"
 
@@ -21,6 +22,12 @@ ApplicationWindow {
         property int duration: 120
         property bool announceEnabled: true
         property int announceEvery: 60
+        property bool sayLeft: false
+    }
+
+    // What to say when this many milliseconds have passed.
+    function phraseAt(elapsed) {
+        return Phrases.announcement(elapsed / 1000, appSettings.duration, appSettings.sayLeft)
     }
 
     SteadyClock { id: steadyClock }
@@ -35,14 +42,14 @@ ApplicationWindow {
         announceEvery: appSettings.announceEvery * 1000
         watched: app.watched
 
-        onAnnounce: mainAnnouncer.say(elapsed / 1000)
+        onAnnounce: mainAnnouncer.say(app.phraseAt(elapsed), elapsed / 1000)
         onRewound: lostNotices.clear()
     }
 
     Announcer {
         id: mainAnnouncer
         clock: steadyClock.now
-        upcoming: mainCountdown.nextAnnouncement / 1000
+        upcoming: app.phraseAt(mainCountdown.nextAnnouncement)
         onSaid: lostNotices.said()
         onLost: lostNotices.lost(time)
     }
@@ -50,6 +57,7 @@ ApplicationWindow {
     LostNotices {
         id: lostNotices
         countdown: mainCountdown
+        sayLeft: appSettings.sayLeft
         onClicked: app.activate()
     }
 

@@ -58,6 +58,7 @@ Item {
             page.settings.duration = 120
             page.settings.announceEnabled = true
             page.settings.announceEvery = 60
+            page.settings.sayLeft = false
             countdown.reset()
         }
 
@@ -97,11 +98,11 @@ Item {
             countdown.start()
             root.now += 60000
             tryCompare(page.announcer, "speaking", true)
-            compare(page.announcer._speakTime, 60)
+            compare(page.announcer._speakPhrase, "1 minute")
             tryCompare(page.announcer, "speaking", false)
             root.now += 60000
             tryCompare(countdown, "done", true)
-            compare(page.announcer._speakTime, 120)
+            compare(page.announcer._speakPhrase, "2 minutes time-is-up")
             withText(page, "Start")
             tryCompare(page.announcer, "speaking", false)
         }
@@ -112,7 +113,7 @@ Item {
             compare(countdown.watched, false)
             root.now += 60000
             tryCompare(page.announcer, "speaking", true)
-            compare(page.announcer._speakTime, 60)
+            compare(page.announcer._speakPhrase, "1 minute")
             tryCompare(page.announcer, "speaking", false)
         }
 
@@ -203,14 +204,70 @@ Item {
             compare(item.enabled, false)
         }
 
+        function test_speaksEvery() {
+            var line = find(page, function(child) {
+                return child.text !== undefined && String(child.text).indexOf("Speaks") === 0
+            })
+            compare(line.text, "Speaks every minute")
+            page.settings.announceEvery = 7
+            compare(line.text, "Speaks every 7 seconds")
+        }
+
         function test_about() {
             withText(page, "About").clicked()
             verify(app.pageStack.currentPage !== page)
             app.pageStack.pop()
         }
 
+        function test_saysTheTimeLeft() {
+            page.settings.duration = 180
+            withText(page, "Timer settings").clicked()
+            var dialog = app.pageStack.currentPage
+            var leftSwitch = find(dialog, function(child) { return child.text === "Say the time left" })
+            compare(leftSwitch.checked, false)
+            leftSwitch.checked = true
+            dialog.accept()
+            compare(page.settings.sayLeft, true)
+            block(true)
+            countdown.start()
+            passTime(60000)
+            compare(page.announcer._speakPhrase, "2 minutes left")
+            compare(notices().firstNotice.summary, "2:00 left")
+            block(false)
+            root.now += 120000
+            tryCompare(countdown, "done", true)
+            tryCompare(page.announcer, "_speakPhrase", "time-is-up")
+        }
+
+        function test_testVoiceShowsNoNotice() {
+            var published = notices().firstNotice.published
+            countdown.start()
+            root.now += 70000
+            tryCompare(page.announcer, "speaking", false, 10000)
+            countdown.pause()
+            tryCompare(page.announcer, "speaking", false, 10000)
+            withText(page, "Timer settings").clicked()
+            block(true)
+            withText(app.pageStack.currentPage, "Test voice").clicked()
+            compare(page.announcer.speaking, true)
+            compare(page.announcer._speakPhrase, "1 minute")
+            tryCompare(page.announcer, "speaking", false, 10000)
+            compare(notices().firstNotice.published, published)
+            app.pageStack.pop()
+        }
+
         function test_cover() {
-            verify(find(app.coverItem, function(child) { return child.text === "2:00" }))
+            var label = find(app.coverItem, function(child) { return child.fontSizeMode !== undefined })
+            var actions = find(app.coverItem, function(child) { return child.actions !== undefined }).actions
+            compare(label.text, "2:00")
+            actions[1].triggered()
+            compare(countdown.running, true)
+            root.now += 120000
+            tryCompare(countdown, "done", true)
+            compare(label.text, "Time is up")
+            actions[0].triggered()
+            compare(label.text, "2:00")
+            compare(countdown.running, false)
         }
     }
 }

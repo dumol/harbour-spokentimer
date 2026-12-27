@@ -1,6 +1,7 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "../components"
+import "../components/Intervals.js" as Intervals
 
 Page {
     id: page
@@ -16,12 +17,14 @@ Page {
             duration: settings.duration,
             announceEnabled: settings.announceEnabled,
             announceEvery: settings.announceEvery,
+            sayLeft: settings.sayLeft,
             announcer: announcer
         })
         dialog.accepted.connect(function() {
             settings.duration = dialog.duration
             settings.announceEnabled = dialog.announceEnabled
             settings.announceEvery = dialog.announceEvery
+            settings.sayLeft = dialog.sayLeft
             countdown.reset()
         })
     }
@@ -77,7 +80,8 @@ Page {
                         return qsTr("Time is up")
                     }
                     if (countdown.announceEnabled && countdown.announceEvery < countdown.duration) {
-                        return qsTr("Speaks every %1 and at the end").arg(countdown.format(countdown.announceEvery))
+                        return qsTr("Speaks every %1")
+                                .arg(Intervals.describe(countdown.announceEvery / 1000))
                     }
                     return qsTr("Speaks at the end")
                 }
