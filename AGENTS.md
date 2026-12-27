@@ -20,19 +20,26 @@ the cover and the voice always tell the same time, either passed or left.
 ## Limits of the phone
 
 - Sailfish OS uses Qt 5.6. Write ES5 JavaScript: no `let`, `const`, arrow
-  functions, template strings or promises. Import nothing newer than QtQuick 2.6
-  and QtMultimedia 5.6.
-- The tests run on a newer Qt, so they pass even with code that fails on a phone.
-- The stubs only have what the app uses. If you add a Silica property, check that
-  it exists in the [Silica documentation](https://sailfishos.org/develop/docs/silica/),
+  functions, template strings or promises, and no newer methods such as
+  `includes()`, `startsWith()` or `Object.assign()`.
+- Import nothing newer than QtQuick 2.6 and QtMultimedia 5.6. Newer QML syntax
+  doesn't work either, whatever you import: no `enum`, inline `component`,
+  `required property`, or `function onClicked()` inside `Connections`.
+- **The tests don't catch any of this**, because they run on a newer Qt. The files
+  in `tests/stubs` do use `enum`, but they never run on a phone.
+- The stubs only have what the app uses. If you add a Silica type or property,
+  check that it exists in the [Silica documentation](https://sailfishos.org/develop/docs/silica/sailfish-silica-all.html),
   and add it to the stub.
-- The app runs in a sandbox. Its permissions are in the `.desktop` file.
+- The app runs in a sandbox. Its permissions are in the `.desktop` file. A new QML
+  module also needs its package under `Requires` in the spec file.
 
 ## Decisions to keep, and why
 
 - **Players are created once and never interrupted** while they load or play.
   This came out of chasing crashes that could not be reproduced. Their cause was
-  never proven, but they have not come back.
+  never proven, but they have not come back. `Announcer.qml` has two exceptions
+  on purpose: `_giveUp()` stops the silence that could not play, and `_prepare()`
+  stops waiting for recordings that take over 2 seconds to load. Keep them.
 - **One recording per word.** Whole phrases would take far more space. Words are
   started by the clock and by the lengths in `WordLengths.js`, because waiting for
   each one to report its end leaves gaps.
@@ -43,7 +50,7 @@ the cover and the voice always tell the same time, either passed or left.
 - **The phone may sleep between announcements** to save battery. `SuspendControl`
   asks to be woken 10 to 15 seconds early. A `Timer` does not run during sleep.
 - **Nothing is said late.** What could not be said during a call becomes a
-  notification: one for the first loss, and one when the time is up.
+  notification: one for the first loss, and one for the end if that is lost too.
 - **The ring is drawn on a `Canvas`**, because Silica's `ProgressCircle` runs an
   animation of its own.
 - **The `.desktop` file has no `OrganizationName` or `ApplicationName`**, because
@@ -66,11 +73,14 @@ Never skip or weaken one to make it pass.
 
 Build the RPM with `sfdk build` from the Sailfish SDK. Without the SDK, follow the
 `rpm` job in `.github/workflows/build.yml`, which also checks the package against
-the Jolla Store rules. GitHub runs all of this on every push.
+the Jolla Store rules. It packs the last commit, so commit your changes first.
+GitHub runs all of this on every push.
 
 Only a real phone shows how the app sounds and looks, and whether it works while
-the phone sleeps, is unplugged, or is in a call. Say in the pull request what was
-tested on a phone and what was not.
+the phone sleeps, is unplugged, or is in a call. Close the app before installing a
+new RPM, or the old version keeps running. Without a phone, the emulator in the SDK
+at least shows whether the app starts. Say in the pull request what was tested on a
+phone and what was not.
 
 ## The voices
 
@@ -81,11 +91,16 @@ by hand. Its first lines say what to install. The models are `.tar.bz2` files in
 - Emma, the default: `kokoro-multi-lang-v1_0`, speaker 21, Apache 2.0 license.
 - John: `vits-piper-en_US-john-medium`, trained on public domain recordings.
 
-The script cuts each word out of a longer phrase, so that it sounds natural when
-joined, and adds the pauses. Small changes there are easy to hear: listen to
-phrases such as "24 seconds", "50 minutes" and "15 minutes" afterwards. For a new
-voice, make sure that the license allows using it, and add it to `Voices.js`,
-to the menu in `SettingsDialog.qml` and to the credits.
+**Run the script only to change a voice.** Each run replaces all the recordings of
+that voice, and they come out different: Emma's on every run, John's on another
+computer. The ones in the repository were approved by ear, and no test notices when
+they change. So after a run, listen to every word, and to joined phrases such as
+"24 seconds", "50 minutes" and "15 minutes".
+
+The script cuts most words out of longer phrases, so that they sound natural when
+joined, and adds the pauses. A new voice needs a license that allows using it, an
+entry in `make_voice.py`, in `Voices.js` and in the menu in `SettingsDialog.qml`,
+and credits in both `README.md` and `AboutPage.qml`.
 
 ## Contributing
 
