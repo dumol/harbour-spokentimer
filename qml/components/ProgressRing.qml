@@ -1,13 +1,15 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 
-// A ring that empties once over the whole countdown. It is drawn here because
+// A ring that fills or empties once over the whole countdown. It is drawn here because
 // the Silica ProgressCircle runs an animation of its own.
 Item {
     id: root
 
     // From 1.0, full, to 0.0, empty.
     property real value: 1.0
+    // Whether it fills clockwise, or empties clockwise.
+    property bool filling: false
     property real lineWidth: Theme.paddingMedium
 
     readonly property real _radius: (Math.min(width, height) - lineWidth) / 2
@@ -24,6 +26,7 @@ Item {
     }
 
     onValueChanged: _refresh()
+    onFillingChanged: canvas.requestPaint()
 
     Rectangle {
         anchors.fill: parent
@@ -49,11 +52,13 @@ Item {
             if (root.value <= 0) {
                 return
             }
-            // The gap opens at twelve o'clock and grows clockwise.
+            // The ring, or the gap in it, starts at twelve o'clock and grows clockwise.
             var top = -Math.PI / 2
+            var turn = 2 * Math.PI
             context.beginPath()
             context.arc(width / 2, height / 2, root._radius,
-                        top + (1 - root.value) * 2 * Math.PI, top + 2 * Math.PI, false)
+                        root.filling ? top : top + (1 - root.value) * turn,
+                        root.filling ? top + root.value * turn : top + turn, false)
             context.lineWidth = root.lineWidth
             context.strokeStyle = color
             context.stroke()

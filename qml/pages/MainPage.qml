@@ -42,7 +42,7 @@ Page {
             }
 
             MenuItem {
-                text: qsTr("Timer settings")
+                text: qsTr("Settings")
                 enabled: !countdown.running
                 onClicked: page.openSettings()
             }
@@ -60,11 +60,12 @@ Page {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: Math.min(page.width, page.height) * 0.6
                 height: width
-                value: countdown.duration > 0 ? countdown.remaining / countdown.duration : 0
+                value: countdown.shownPart
+                filling: !countdown.showLeft
 
                 Label {
                     anchors.centerIn: parent
-                    text: countdown.format(countdown.remaining)
+                    text: countdown.shownTime
                     font.pixelSize: countdown.duration < 3600000 ? Theme.fontSizeHuge
                                                               : Theme.fontSizeExtraLarge
                     color: Theme.highlightColor
@@ -81,11 +82,13 @@ Page {
                     if (countdown.done) {
                         return qsTr("Time is up")
                     }
-                    if (countdown.announceEnabled && countdown.announceEvery < countdown.duration) {
-                        return qsTr("Speaks every %1")
-                                .arg(Intervals.describe(countdown.announceEvery / 1000))
-                    }
-                    return qsTr("Speaks at the end")
+                    var speaks = countdown.announceEnabled && countdown.announceEvery < countdown.duration
+                            ? qsTr("Speaks every %1").arg(Intervals.describe(countdown.announceEvery / 1000))
+                            : qsTr("Speaks at the end")
+                    // The time passed doesn't tell how long the timer is.
+                    return countdown.showLeft
+                            ? speaks
+                            : qsTr("Runs for %1").arg(Intervals.full(countdown.duration / 1000)) + "\n" + speaks
                 }
             }
 

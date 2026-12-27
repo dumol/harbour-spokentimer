@@ -13,6 +13,13 @@ Item {
     readonly property bool done: _remaining === 0
     readonly property bool untouched: !_running && _remaining === duration
 
+    // What to show: the time left, or by default the time passed.
+    property bool showLeft: false
+    readonly property string shownTime: format(showLeft ? _remaining
+                                                        : duration - Math.ceil(_remaining / 1000) * 1000)
+    readonly property real shownPart: duration > 0
+                                      ? (showLeft ? _remaining : duration - _remaining) / duration : 0
+
     // The time passed that will be announced next.
     readonly property int nextAnnouncement: announceEnabled && announceEvery > 0
                                             ? Math.min(duration, (_announced + 1) * announceEvery)

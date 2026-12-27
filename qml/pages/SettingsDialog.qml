@@ -45,7 +45,7 @@ Dialog {
 
             DialogHeader { acceptText: qsTr("Save") }
 
-            SectionHeader { text: qsTr("Count down from") }
+            SectionHeader { text: qsTr("Run for") }
 
             DurationSliders {
                 id: durationSliders
@@ -69,8 +69,8 @@ Dialog {
 
             TextSwitch {
                 id: leftSwitch
-                text: qsTr("Say the time left")
-                description: qsTr("Instead of the time that has passed")
+                text: qsTr("Count down")
+                description: qsTr("Shows and says the time left, instead of the time passed")
                 Component.onCompleted: checked = dialog.sayLeft
             }
 
@@ -81,7 +81,7 @@ Dialog {
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.secondaryHighlightColor
                 text: durationSliders.seconds === 0
-                      ? qsTr("The countdown needs to be longer than zero.")
+                      ? qsTr("The time needs to be longer than zero.")
                       : !dialog.canAccept
                         ? qsTr("It can speak every %1 seconds at most.").arg(dialog.minimumInterval)
                         : !announceSwitch.checked

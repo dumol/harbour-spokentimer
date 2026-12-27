@@ -74,6 +74,24 @@ TestCase {
         compare(named, said)
     }
 
+    function test_shownTime() {
+        compare(countdown.shownTime, "0:00")
+        compare(countdown.shownPart, 0)
+        countdown.start()
+        advance(29.5)
+        compare(countdown.shownTime, "0:29")
+        advance(0.5)
+        compare(countdown.shownTime, "0:30")
+        compare(countdown.shownPart, 0.25)
+        countdown.showLeft = true
+        compare(countdown.shownTime, "1:30")
+        compare(countdown.shownPart, 0.75)
+        countdown.showLeft = false
+        advance(90)
+        compare(countdown.shownTime, "2:00")
+        compare(countdown.shownPart, 1)
+    }
+
     function test_format() {
         compare(countdown.format(5000), "0:05")
         compare(countdown.format(3599000), "59:59")
