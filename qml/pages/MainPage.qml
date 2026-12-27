@@ -53,7 +53,14 @@ Page {
             width: parent.width
             spacing: Theme.paddingLarge
 
-            PageHeader { title: qsTr("SpokenTimer") }
+            // As high as a page header, but centered above the ring.
+            Label {
+                anchors.horizontalCenter: parent.horizontalCenter
+                height: Theme.itemSizeLarge
+                verticalAlignment: Text.AlignBottom
+                color: Theme.secondaryHighlightColor
+                text: qsTr("Counter")
+            }
 
             ProgressRing {
                 id: ring
@@ -102,7 +109,7 @@ Page {
                     Label {
                         anchors.horizontalCenter: parent.horizontalCenter
                         color: Theme.secondaryHighlightColor
-                        text: qsTr("Speaks every")
+                        text: qsTr("Interval")
                     }
 
                     TimeWheels {

@@ -11,6 +11,7 @@ QtObject {
     property int fontSizeExtraLarge: 50
     property int fontSizeHuge: 96
     property int itemSizeSmall: 80
+    property int itemSizeLarge: 110
     property color primaryColor: "white"
     property color highlightColor: "lightblue"
     property color secondaryHighlightColor: "steelblue"

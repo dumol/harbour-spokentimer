@@ -329,6 +329,17 @@ Item {
             compare(label.text, "2:00")
         }
 
+        function test_labels() {
+            var counter = find(page, function(child) { return child.text === "Counter" })
+            var interval = find(page, function(child) { return child.text === "Interval" })
+            var middle = counter.mapToItem(page, counter.width / 2, 0).x
+            compare(Math.round(middle), Math.round(page.width / 2))
+            compare(interval.parent.shown, true)
+            countdown.start()
+            compare(counter.visible, true)
+            compare(interval.parent.shown, false)
+        }
+
         function test_wheelsOnlyBeforeTheStart() {
             compare(wheels(0).visible, true)
             compare(wheels(1).enabled, true)
