@@ -11,12 +11,18 @@ CoverBackground {
         width: parent.width - 2 * Theme.paddingMedium
         horizontalAlignment: Text.AlignHCenter
         fontSizeMode: Text.HorizontalFit
-        text: cover.countdown.format(cover.countdown.remaining)
+        text: cover.countdown.done ? qsTr("Time is up")
+                                   : cover.countdown.format(cover.countdown.remaining)
         font.pixelSize: Theme.fontSizeExtraLarge
         color: Theme.highlightColor
     }
 
     CoverActionList {
+        CoverAction {
+            iconSource: "image://theme/icon-cover-refresh"
+            onTriggered: cover.countdown.reset()
+        }
+
         CoverAction {
             iconSource: cover.countdown.running ? "image://theme/icon-cover-pause"
                                                 : "image://theme/icon-cover-play"

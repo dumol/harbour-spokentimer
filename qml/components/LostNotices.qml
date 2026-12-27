@@ -7,6 +7,7 @@ Item {
     id: root
 
     property Countdown countdown
+    property bool sayLeft: false
 
     property alias firstNotice: firstNotice
     property alias endNotice: endNotice
@@ -16,18 +17,20 @@ Item {
 
     signal clicked()
 
-    // Time is in seconds.
+    // Time is what had passed, in seconds, or 0 if it was only a test.
     function lost(time) {
         var elapsed = time * 1000
-        if (elapsed > countdown.duration - countdown.remaining) {
-            // The countdown has been reset since then.
+        if (elapsed <= 0 || elapsed > countdown.duration - countdown.remaining) {
+            // A test, or the countdown has been reset since then.
             return
         }
         if (elapsed === countdown.duration) {
-            _show(endNotice, elapsed)
+            _show(endNotice, qsTr("%1 passed").arg(countdown.format(elapsed)))
         } else if (!_losing) {
             _losing = true
-            _show(firstNotice, elapsed)
+            _show(firstNotice, sayLeft
+                  ? qsTr("%1 left").arg(countdown.format(countdown.duration - elapsed))
+                  : qsTr("%1 passed").arg(countdown.format(elapsed)))
         }
     }
 
@@ -42,21 +45,21 @@ Item {
         endNotice.close()
     }
 
-    function _show(notice, elapsed) {
+    function _show(notice, message) {
         // Publishing it again without closing it would not alert anyone.
         notice.close()
-        notice.passed = qsTr("%1 passed").arg(countdown.format(elapsed))
+        notice.message = message
         notice.publish()
     }
 
     Notification {
         id: firstNotice
 
-        property string passed
+        property string message
 
         appName: "SpokenTimer"
         appIcon: "/usr/share/icons/hicolor/172x172/apps/harbour-spokentimer.png"
-        summary: passed
+        summary: message
         body: qsTr("This could not be said out loud")
         remoteActions: [{ name: "default" }]
         onClicked: root.clicked()
@@ -65,12 +68,12 @@ Item {
     Notification {
         id: endNotice
 
-        property string passed
+        property string message
 
         appName: "SpokenTimer"
         appIcon: "/usr/share/icons/hicolor/172x172/apps/harbour-spokentimer.png"
         summary: qsTr("Time is up")
-        body: passed
+        body: message
         // Shown on the lock screen too.
         urgency: Notification.Critical
         remoteActions: [{ name: "default" }]

@@ -17,12 +17,14 @@ Page {
             duration: settings.duration,
             announceEnabled: settings.announceEnabled,
             announceEvery: settings.announceEvery,
+            sayLeft: settings.sayLeft,
             announcer: announcer
         })
         dialog.accepted.connect(function() {
             settings.duration = dialog.duration
             settings.announceEnabled = dialog.announceEnabled
             settings.announceEvery = dialog.announceEvery
+            settings.sayLeft = dialog.sayLeft
             countdown.reset()
         })
     }

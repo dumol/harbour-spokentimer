@@ -31,5 +31,7 @@ var lengths = {
     "minute": 520,
     "minutes": 624,
     "hour": 387,
-    "hours": 709
+    "hours": 709,
+    "left": 531,
+    "time-is-up": 1203
 }

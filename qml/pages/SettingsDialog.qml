@@ -1,6 +1,7 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "../components"
+import "../components/Phrases.js" as Phrases
 
 Dialog {
     id: dialog
@@ -9,6 +10,7 @@ Dialog {
     property int duration
     property bool announceEnabled
     property int announceEvery
+    property bool sayLeft
     property var announcer
 
     // Leaves enough time to finish speaking.
@@ -23,6 +25,7 @@ Dialog {
             duration = durationSliders.seconds
             announceEnabled = announceSwitch.checked
             announceEvery = announceSliders.seconds
+            sayLeft = leftSwitch.checked
         }
     }
 
@@ -61,6 +64,13 @@ Dialog {
                 opacity: enabled ? 1.0 : 0.4
             }
 
+            TextSwitch {
+                id: leftSwitch
+                text: qsTr("Say the time left")
+                description: qsTr("Instead of the time that has passed")
+                Component.onCompleted: checked = dialog.sayLeft
+            }
+
             Label {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * x
@@ -71,9 +81,11 @@ Dialog {
                       ? qsTr("The countdown needs to be longer than zero.")
                       : !dialog.canAccept
                         ? qsTr("It can speak every %1 seconds at most.").arg(dialog.minimumInterval)
-                        : announceSwitch.checked
-                          ? qsTr("Says how much time has passed, this often and at the end.")
-                          : qsTr("Says how much time has passed, only at the end.")
+                        : !announceSwitch.checked
+                          ? qsTr("Speaks only when the time is up.")
+                          : leftSwitch.checked
+                            ? qsTr("Says how much time is left, this often, and when the time is up.")
+                            : qsTr("Says how much time has passed, this often and when the time is up.")
             }
 
             Item { width: 1; height: Theme.paddingLarge }
@@ -81,8 +93,10 @@ Dialog {
             Button {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: qsTr("Test voice")
-                onClicked: dialog.announcer.say(announceSwitch.checked && dialog.canAccept
-                                                ? announceSliders.seconds : 60)
+                onClicked: {
+                    var time = announceSwitch.checked && dialog.canAccept ? announceSliders.seconds : 60
+                    dialog.announcer.say(Phrases.time(time) + (leftSwitch.checked ? " left" : ""), 0)
+                }
             }
         }
     }

@@ -2,8 +2,8 @@ import QtQuick 2.6
 import QtMultimedia 5.6
 import "WordLengths.js" as WordLengths
 
-// Says a time such as "2 minutes" or "1 hour 45 minutes" by joining recordings
-// of single words. Times are in seconds.
+// Says a phrase from Phrases.js, such as "2 minutes" or "1 hour 40 5 minutes left",
+// by joining recordings of single words.
 //
 // Starting a compressed recording takes a while. So every word of a phrase gets
 // a player of its own, which is loaded early and then only has to be started.
@@ -18,89 +18,70 @@ Item {
     // Must not jump when the clock of the device is changed.
     property var clock: function() { return Date.now() }
 
-    // The time that will be said next, so that its words can load early.
-    property int upcoming: 0
+    // The phrase that will be said next, so that its words can load early.
+    property string upcoming
 
-    // Sent when a time starts to be said, or could not be said because the
+    // Sent when a phrase starts to be said, or could not be said because the
     // system did not let the app play, such as during a call.
     signal said()
     signal lost(int time)
 
-    // The silence, and at most "20 3 hours 50 9 minutes 50 9 seconds".
-    readonly property int _playerCount: 10
+    // The silence, and at most "20 3 hours 50 9 minutes 50 9 seconds left".
+    readonly property int _playerCount: 11
 
     // The players, in the order of the words.
     property var _players: []
 
     // The recordings to play, in order.
     property var _words: []
-    property int _speakTime: -1
-    // Said after the current time, if say() was called while speaking.
-    property int _queuedTime: -1
-    // The time whose words are loaded and have not been played.
-    property int _loadedTime: -1
+    property string _speakPhrase
+    property int _speakTime
+    // Said after the current phrase, if say() was called while speaking.
+    property string _queuedPhrase
+    property int _queuedTime
+    // The phrase whose words are loaded and have not been played.
+    property string _loadedPhrase
     property double _loadStart: 0
     property int _next: 0
     // When the current word should have started.
     property double _wordTime: 0
 
-    function say(time) {
+    // Time is only passed on, to say what was lost.
+    function say(phrase, time) {
         if (speaking) {
+            _queuedPhrase = phrase
             _queuedTime = time
             return
         }
         speaking = true
+        _speakPhrase = phrase
         _speakTime = time
         giveUpTimer.restart()
         _prepare()
     }
 
-    function wordsFor(time) {
-        return _count(Math.floor(time / 3600), "hour")
-                .concat(_count(Math.floor(time / 60) % 60, "minute"))
-                .concat(_count(Math.floor(time) % 60, "second"))
-    }
-
-    // For example "40", "5", "minutes".
-    function _count(number, unit) {
-        if (number === 0) {
-            return []
-        }
-        var words = []
-        if (number < 20) {
-            words.push(String(number))
-        } else {
-            words.push(String(number - number % 10))
-            if (number % 10 > 0) {
-                words.push(String(number % 10))
-            }
-        }
-        words.push(number === 1 ? unit : unit + "s")
-        return words
-    }
-
-    // Loads the time to say now or next, once earlier loading is done.
+    // Loads the phrase to say now or next, once earlier loading is done.
     function _prepare() {
-        var time = speaking ? _speakTime : upcoming
-        if (_players.length === 0 || time <= 0) {
+        var phrase = speaking ? _speakPhrase : upcoming
+        if (_players.length === 0 || phrase === "") {
             return
         }
-        if (_loadedTime !== time) {
+        if (_loadedPhrase !== phrase) {
             // Loading normally takes much less than two seconds.
             if (_words.some(_isLoading) && clock() - _loadStart < 2000) {
                 prepareTimer.restart()
                 return
             }
-            _load(time)
+            _load(phrase)
         }
         _startWhenLoaded()
     }
 
-    function _load(time) {
+    function _load(phrase) {
         // The silence wakes up the audio output, and waits until the system
         // lets the app play.
-        _words = ["silence"].concat(wordsFor(time))
-        _loadedTime = time
+        _words = ["silence"].concat(phrase.split(" "))
+        _loadedPhrase = phrase
         _loadStart = clock()
         _next = 0
         _words.forEach(function(word, i) {
@@ -123,7 +104,7 @@ Item {
     }
 
     function _startWhenLoaded() {
-        if (speaking && _next === 0 && _loadedTime === _speakTime && !_words.some(_isLoading)) {
+        if (speaking && _next === 0 && _loadedPhrase === _speakPhrase && !_words.some(_isLoading)) {
             _next = 1
             _players[0].play()
         }
@@ -165,12 +146,12 @@ Item {
         wordTimer.stop()
         endTimer.stop()
         giveUpTimer.stop()
-        _loadedTime = -1
+        _loadedPhrase = ""
         speaking = false
-        if (_queuedTime >= 0) {
-            var time = _queuedTime
-            _queuedTime = -1
-            say(time)
+        if (_queuedPhrase !== "") {
+            var phrase = _queuedPhrase
+            _queuedPhrase = ""
+            say(phrase, _queuedTime)
         } else {
             _prepare()
         }
