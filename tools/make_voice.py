@@ -143,18 +143,23 @@ class Emma:
         """At the end of a phrase the "s" is long enough to be heard, but soft."""
         start, s = self.split_final_s(self.say(word + "."))
         gain = np.minimum(1.7, 1 + np.arange(len(s)) / (0.01 * self.rate))
-        return np.concatenate([start, s * gain])
+        # Without the fade, "minutes" ends in a tick.
+        return np.concatenate([start, self.fade_out(s * gain, 0.05)])
+
+    def fade_out(self, sound, seconds):
+        count = int(seconds * self.rate)
+        return np.concatenate([sound[:-count], sound[-count:] * np.linspace(1, 0, count)])
 
     def words(self):
         for number, word in enumerate(NUMBERS, 1):
-            # "two times" runs together, which leaves a bit of the second "t".
-            sound = self.say("two.") if number == 2 else self.split(
-                self.say(word + " times."), 0.3, 0.62)[0]
+            if number == 2:
+                # "two times" runs together, and "two" alone starts with a murmur.
+                sound = self.split(self.say("number two."), 0.25, 0.6)[1]
+            else:
+                sound = self.split(self.say(word + " times."), 0.3, 0.62)[0]
             if number in (1, 10) or number > 12:
                 # The "n" runs into the "t" of "times", which sounds like "oned".
-                sound = self.split_final_s(sound)[0][:-self.rate // 50]
-                fade = self.rate // 25
-                sound[-fade:] *= np.linspace(1, 0, fade)
+                sound = self.fade_out(self.split_final_s(sound)[0][:-self.rate // 50], 0.04)
             yield str(number), sound
         for number, word in TENS.items():
             yield str(number), self.split(self.say(word + " two."), 0.42, 0.72)[0]
@@ -163,8 +168,9 @@ class Emma:
         yield "hours", hours
         for word in ("minute", "left"):
             yield word, self.say(word + ".")
-        # Something has to follow these, or they end in a stray "a".
-        yield "hour", self.split(self.say("hour two."), 0.4, 0.75)[0]
+        # Left alone, it ends in a stray "a". Cut from a phrase, it ends too early.
+        yield "hour", self.fade_out(self.say("hour.")[:-self.rate // 25], 0.09)
+        # Something has to follow these, or they end in a stray "a" as well.
         for word in ("second", "seconds"):
             rest = self.split(self.say("eight %s two." % word), 0.08, 0.3)[1]
             sound = self.split(rest, 0.5, 0.85)[0]
