@@ -7,7 +7,7 @@ For people contributing with the help of an AI tool, and for the tool itself.
 A timer for Sailfish OS that says the time out loud, written in pure QML and
 started by `sailfish-qml`, so nothing is compiled. The package works on every
 device, and should stay small. The most important rule for users: the main screen,
-the cover and the voice always tell the same time, either passed or left.
+the cover and the voice always tell the same time, either left or passed.
 
 - `qml/harbour-spokentimer.qml` connects everything and holds the settings.
 - `qml/components/Countdown.qml` keeps the time, without any user interface.
@@ -53,8 +53,8 @@ the cover and the voice always tell the same time, either passed or left.
   notification: one for the first loss, and one for the end if that is lost too.
 - **`Wheel.qml` handles the touch itself** and is not a `PathView`, because dragging
   down on the page also opens the menu.
-- **The ring is drawn on a `Canvas`**, because Silica's `ProgressCircle` runs an
-  animation of its own.
+- **The main screen keeps its layout** when the timer starts. The same wheels set the
+  times and count them.
 - **The `.desktop` file has no `OrganizationName` or `ApplicationName`**, because
   they made the system create needless nested folders in `~/.config`. The settings
   are in dconf, under `/apps/harbour-spokentimer`. Renaming a key there loses what

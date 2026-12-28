@@ -15,6 +15,11 @@ Page {
 
     allowedOrientations: Orientation.All
 
+    // The wheels only show the time that was set until they start to count.
+    function titled(title, seconds) {
+        return countdown.ready ? title : title + " · " + Intervals.describe(seconds)
+    }
+
     function openSettings() {
         var dialog = pageStack.push(Qt.resolvedUrl("SettingsDialog.qml"), {
             announceEnabled: settings.announceEnabled,
@@ -53,41 +58,31 @@ Page {
             width: parent.width
             spacing: Theme.paddingLarge
 
-            // As high as a page header, but centered above the ring.
+            // As high as a page header, but centered above the wheels.
             Label {
-                anchors.horizontalCenter: parent.horizontalCenter
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * x
                 height: Theme.itemSizeLarge
+                horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignBottom
+                fontSizeMode: Text.HorizontalFit
                 color: Theme.secondaryHighlightColor
-                text: qsTr("Timer")
+                text: countdown.done && !countdown.ready
+                      ? qsTr("Time is up")
+                      : page.titled(qsTr("Timer"), settings.duration)
             }
 
-            ProgressRing {
-                id: ring
-
+            TimeWheels {
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: Math.min(page.width, page.height) * 0.6
-                height: width
-                value: countdown.shownPart
-                filling: !countdown.showLeft
-
-                TimeWheels {
-                    anchors.centerIn: parent
-                    anchors.verticalCenterOffset: offset
-                    visible: countdown.ready
-                    // Leaves the ring free.
-                    pixelSize: ring.width * 0.15
-                    seconds: settings.duration
-                    onChosen: settings.duration = seconds
-                }
-
-                Label {
-                    anchors.centerIn: parent
-                    visible: !countdown.ready
-                    text: countdown.shownTime
-                    font.pixelSize: countdown.duration < 3600000 ? Theme.fontSizeHuge
-                                                              : Theme.fontSizeExtraLarge
-                    color: Theme.highlightColor
+                pixelSize: Math.min(page.width, page.height) * 0.145
+                enabled: countdown.ready
+                animated: countdown.watched
+                seconds: countdown.shownSeconds
+                onChosen: {
+                    // The timer may have been started during the turn.
+                    if (countdown.ready) {
+                        settings.duration = seconds
+                    }
                 }
             }
 
@@ -99,48 +94,40 @@ Page {
                 Column {
                     id: interval
 
-                    readonly property bool shown: countdown.ready && settings.announceEnabled
-
                     width: parent.width
-                    spacing: Theme.paddingMedium
-                    opacity: shown ? 1 : 0
-                    enabled: shown
+                    spacing: Theme.paddingLarge
+                    opacity: settings.announceEnabled ? 1 : 0
+                    enabled: settings.announceEnabled
 
                     Label {
-                        anchors.horizontalCenter: parent.horizontalCenter
+                        x: Theme.horizontalPageMargin
+                        width: parent.width - 2 * x
+                        horizontalAlignment: Text.AlignHCenter
+                        fontSizeMode: Text.HorizontalFit
                         color: Theme.secondaryHighlightColor
-                        text: qsTr("Interval")
+                        text: page.titled(qsTr("Interval"), settings.announceEvery)
                     }
 
                     TimeWheels {
                         anchors.horizontalCenter: parent.horizontalCenter
                         pixelSize: Theme.fontSizeLarge
                         minimum: page.minimumInterval
-                        seconds: settings.announceEvery
-                        onChosen: settings.announceEvery = seconds
+                        enabled: countdown.ready
+                        animated: countdown.watched
+                        seconds: countdown.shownInterval
+                        onChosen: {
+                            if (countdown.ready) {
+                                settings.announceEvery = seconds
+                            }
+                        }
                     }
                 }
 
                 Label {
-                    x: Theme.horizontalPageMargin
-                    width: parent.width - 2 * x
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: !interval.shown
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.Wrap
+                    anchors.centerIn: parent
+                    visible: !settings.announceEnabled
                     color: Theme.secondaryHighlightColor
-                    text: {
-                        if (countdown.done && !countdown.ready) {
-                            return qsTr("Time is up")
-                        }
-                        var speaks = countdown.announceEnabled && countdown.announceEvery < countdown.duration
-                                ? qsTr("Speaks every %1").arg(Intervals.describe(countdown.announceEvery / 1000))
-                                : qsTr("Speaks at the end")
-                        // The time passed doesn't tell how long the timer is.
-                        return countdown.showLeft || countdown.ready
-                                ? speaks
-                                : qsTr("Runs for %1").arg(Intervals.full(countdown.duration / 1000)) + "\n" + speaks
-                    }
+                    text: qsTr("Speaks at the end")
                 }
             }
 

@@ -31,7 +31,7 @@ ApplicationWindow {
         property bool announceEnabled: true
         property int announceEvery: 5
         // Whether to show and say the time left, instead of the time passed.
-        property bool sayLeft: false
+        property bool sayLeft: true
         property string voice: "emma"
     }
 

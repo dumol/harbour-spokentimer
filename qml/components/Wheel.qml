@@ -11,6 +11,8 @@ Item {
     // turns back.
     property int value: 0
     property int pixelSize: Theme.fontSizeHuge
+    // Whether it turns to a new value, or shows it at once to save power.
+    property bool animated: true
 
     // Sent once for every turn, right when the finger is lifted. The wheel may
     // still be spinning towards the number then.
@@ -42,7 +44,7 @@ Item {
     // Takes the shorter way.
     function _spinToValue() {
         var way = _number(value - _target)
-        _spinTo(_target + (way > count / 2 ? way - count : way), 250)
+        _spinTo(_target + (way > count / 2 ? way - count : way), animated ? 250 : 0)
     }
 
     function _choose(target, duration) {
@@ -76,7 +78,8 @@ Item {
         anchors.fill: parent
         radius: Theme.paddingMedium
         color: Theme.highlightColor
-        opacity: mouseArea.pressed ? 0.2 : 0.1
+        // Fainter when it can't be turned by hand.
+        opacity: !root.enabled ? 0.04 : mouseArea.pressed ? 0.2 : 0.1
     }
 
     Item {

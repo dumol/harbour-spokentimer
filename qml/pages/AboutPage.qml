@@ -45,7 +45,7 @@ Page {
                 wrapMode: Text.Wrap
                 horizontalAlignment: Text.AlignHCenter
                 color: Theme.highlightColor
-                text: qsTr("A configurable timer for Sailfish OS that says out loud at regular times how much time has passed, or how much is left.")
+                text: qsTr("A configurable timer for Sailfish OS that says out loud at regular times how much time is left, or how much has passed.")
             }
 
             SectionHeader { text: qsTr("Source code") }
