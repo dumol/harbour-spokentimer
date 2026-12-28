@@ -1,6 +1,6 @@
 Name:       harbour-spokentimer
 Summary:    Timer that says the time out loud
-Version:    1.1.0
+Version:    2.0.0
 Release:    1
 License:    MIT
 BuildArch:  noarch
@@ -15,7 +15,7 @@ Requires:   qt5-qtdeclarative-import-multimedia
 
 %description
 A configurable timer for Sailfish OS that says out loud at regular times how much
-time has passed, or how much is left.
+time is left, or how much has passed.
 It runs for 1 minute and speaks every 5 seconds, and both can be changed.
 
 %prep

@@ -76,22 +76,68 @@ TestCase {
 
     function test_shownTime() {
         compare(countdown.shownTime, "2:00")
-        compare(countdown.shownPart, 0)
         countdown.start()
         compare(countdown.shownTime, "0:00")
         advance(29.5)
         compare(countdown.shownTime, "0:29")
         advance(0.5)
         compare(countdown.shownTime, "0:30")
-        compare(countdown.shownPart, 0.25)
         countdown.showLeft = true
         compare(countdown.shownTime, "1:30")
-        compare(countdown.shownPart, 0.75)
         countdown.showLeft = false
         advance(90)
         compare(countdown.shownTime, "2:00")
-        compare(countdown.shownPart, 0)
         compare(countdown.ready, true)
+    }
+
+    function test_shownInterval_data() {
+        return [
+            // Before the start, at each of the times below, and at the end.
+            { tag: "passed", left: false, shown: [45, 0, 44, 0, 1, 0], atEnd: 30 },
+            { tag: "left", left: true, shown: [45, 45, 1, 45, 44, 45], atEnd: 15 }
+        ]
+    }
+
+    function test_shownInterval(data) {
+        countdown.announceEvery = 45000
+        countdown.showLeft = data.left
+        countdown.speaking = true
+        var shown = [countdown.shownInterval]
+        countdown.start()
+        var steps = [0, 44, 1, 1, 44]
+        for (var i = 0; i < steps.length; i++) {
+            advance(steps[i])
+            shown.push(countdown.shownInterval)
+        }
+        compare(shown, data.shown)
+        advance(30)
+        compare(countdown.done, true)
+        compare(countdown.shownInterval, data.atEnd)
+        countdown.speaking = false
+        compare(countdown.shownInterval, 45)
+        countdown.showLeft = false
+    }
+
+    function test_lastIntervalStaysComplete() {
+        countdown.speaking = true
+        countdown.start()
+        // In one go, as after a long sleep.
+        advance(120)
+        compare(countdown.shownInterval, 60)
+        countdown.showLeft = true
+        compare(countdown.shownInterval, 0)
+        countdown.showLeft = false
+        countdown.speaking = false
+    }
+
+    function test_newDurationKeepsItReady() {
+        var changes = 0
+        function count() { changes++ }
+        countdown.readyChanged.connect(count)
+        countdown.duration = 90000
+        compare(countdown.shownSeconds, 90)
+        countdown.readyChanged.disconnect(count)
+        compare(changes, 0)
     }
 
     function test_format() {
@@ -150,7 +196,7 @@ TestCase {
         compare(said, [120])
     }
 
-    function test_oncePerSecondWhenNotWatched() {
+    function test_oncePerSecond() {
         var original = countdown.clock
         var ticks = 0
         countdown.clock = function() {
@@ -159,27 +205,25 @@ TestCase {
         }
         countdown.duration = 3000
         countdown.announceEvery = 1000
-        countdown.watched = false
         var begin = Date.now()
         countdown.start()
         tryCompare(countdown, "done", true, 4000)
         verify(Math.abs(Date.now() - begin - 3000) < 200)
         compare(said, [1, 2, 3])
         verify(ticks < 12, ticks)
-        countdown.watched = true
         countdown.clock = original
     }
 
     function test_realClock() {
         var original = countdown.clock
         countdown.clock = function() { return Date.now() }
-        countdown.duration = 1000
-        countdown.announceEvery = 500
+        countdown.duration = 2000
+        countdown.announceEvery = 1000
         var begin = Date.now()
         countdown.start()
-        tryCompare(countdown, "done", true, 1500)
-        verify(Math.abs(Date.now() - begin - 1000) < 200)
-        compare(said, [0.5, 1])
+        tryCompare(countdown, "done", true, 2500)
+        verify(Math.abs(Date.now() - begin - 2000) < 200)
+        compare(said, [1, 2])
         countdown.clock = original
     }
 }

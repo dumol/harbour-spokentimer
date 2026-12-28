@@ -11,6 +11,8 @@ Item {
     // turns back.
     property int value: 0
     property int pixelSize: Theme.fontSizeHuge
+    // Whether it turns to a new value, or shows it at once to save power.
+    property bool animated: true
 
     // Sent once for every turn, right when the finger is lifted. The wheel may
     // still be spinning towards the number then.
@@ -27,6 +29,11 @@ Item {
     implicitWidth: Math.max(pixelSize * 1.5, Theme.itemSizeSmall)
     implicitHeight: _step * 2.6
 
+    function _shade(opacity) {
+        var color = Theme.highlightColor
+        return Qt.rgba(color.r, color.g, color.b, opacity)
+    }
+
     function _number(position) {
         return ((position % count) + count) % count
     }
@@ -42,7 +49,7 @@ Item {
     // Takes the shorter way.
     function _spinToValue() {
         var way = _number(value - _target)
-        _spinTo(_target + (way > count / 2 ? way - count : way), 250)
+        _spinTo(_target + (way > count / 2 ? way - count : way), animated ? 250 : 0)
     }
 
     function _choose(target, duration) {
@@ -72,11 +79,20 @@ Item {
         easing.type: Easing.OutCubic
     }
 
+    // Lit in the middle, so that it looks round.
     Rectangle {
         anchors.fill: parent
         radius: Theme.paddingMedium
-        color: Theme.highlightColor
-        opacity: mouseArea.pressed ? 0.2 : 0.1
+        // Fainter when it can't be turned by hand.
+        opacity: !root.enabled ? 0.45 : mouseArea.pressed ? 1.0 : 0.8
+        border.width: Math.max(1, Math.round(Theme.paddingMedium / 6))
+        border.color: root._shade(0.6)
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: root._shade(0.02) }
+            GradientStop { position: 0.35; color: root._shade(0.3) }
+            GradientStop { position: 0.65; color: root._shade(0.3) }
+            GradientStop { position: 1.0; color: root._shade(0.02) }
+        }
     }
 
     Item {
@@ -94,7 +110,7 @@ Item {
 
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: (root.height - height) / 2 + distance * root._step
-                opacity: Math.max(0, 1 - 0.7 * Math.abs(distance))
+                opacity: Math.max(0, 1 - 0.8 * Math.abs(distance))
                 text: (number < 10 ? "0" : "") + number
                 font.pixelSize: root.pixelSize
                 color: Theme.highlightColor

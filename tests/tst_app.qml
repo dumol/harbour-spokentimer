@@ -91,6 +91,7 @@ Item {
             compare(countdown.announceEvery, 5000)
             compare(wheels(0).seconds, 60)
             compare(wheels(1).seconds, 5)
+            compare(page.settings.sayLeft, true)
             countdown.clock = function() { return root.now }
         }
 
@@ -236,7 +237,8 @@ Item {
             compare(wheel(1, 2).value, 5)
             drag(wheel(1, 2), -1)
             compare(page.settings.announceEvery, 5)
-            tryCompare(wheel(1, 2), "_position", 5)
+            tryCompare(wheel(1, 2), "_position", wheel(1, 2)._target)
+            compare(wheel(1, 2)._target % 60, 5)
             // Tapping the number above or below.
             mouseClick(wheel(1, 2), 20, wheel(1, 2).height - 5)
             compare(page.settings.announceEvery, 6)
@@ -263,27 +265,42 @@ Item {
             tryCompare(flickable, "contentY", 0)
         }
 
-        function test_wheelsComeBackAtTheEnd() {
+        // The numbers that a set of wheels shows, or will show once they stop.
+        function numbers(set) {
+            return [0, 1, 2].map(function(index) { return wheel(set, index).value })
+        }
+
+        function test_wheelsCount_data() {
+            return [
+                { tag: "passed", left: false, first: [0, 0], later: [9, 2], end: [90, 6] },
+                { tag: "left", left: true, first: [90, 7], later: [81, 5], end: [0, 1] }
+            ]
+        }
+
+        function test_wheelsCount(data) {
             page.settings.duration = 90
             page.settings.announceEvery = 7
+            page.settings.sayLeft = data.left
             countdown.start()
-            compare(wheels(0).visible, false)
-            root.now += 90000
-            tryCompare(countdown, "done", true)
-            // Not before the end has been said.
-            compare(page.announcer.speaking, true)
-            compare(wheels(0).visible, false)
+            compare([wheels(0).seconds, wheels(1).seconds], data.first)
+            compare(wheels(0).enabled, false)
             compare(wheels(1).enabled, false)
-            compare(countdown.shownTime, "1:30")
-            compare(countdown.shownPart, 1)
+            root.now += 9000
+            tryCompare(wheels(0), "seconds", data.later[0])
+            compare(wheels(1).seconds, data.later[1])
+            compare(numbers(0), [0, Math.floor(data.later[0] / 60), data.later[0] % 60])
+            root.now += 81000
+            tryCompare(countdown, "done", true)
+            // Not ready before the end has been said.
+            compare(page.announcer.speaking, true)
+            compare([wheels(0).seconds, wheels(1).seconds], data.end)
+            compare(wheels(0).enabled, false)
             verify(find(page, function(child) { return child.text === "Time is up" }).visible)
             withText(page, "Start")
             tryCompare(page.announcer, "speaking", false, 10000)
-            compare(wheels(0).visible, true)
-            compare(wheels(0).seconds, 90)
+            compare([wheels(0).seconds, wheels(1).seconds], [90, 7])
+            compare(wheels(0).enabled, true)
             compare(wheels(1).enabled, true)
-            compare(wheels(1).seconds, 7)
-            compare(countdown.shownPart, 0)
             compare(withText(page, "Reset").enabled, false)
             // Turned without a reset, it starts with the new time.
             drag(wheel(0, 1), 1)
@@ -293,14 +310,46 @@ Item {
             compare(countdown.remaining, 150000)
         }
 
+        function test_turnDuringTheStartIsIgnored() {
+            var turned = wheel(0, 1)
+            tryCompare(turned, "_position", turned._target)
+            mousePress(turned, 20, turned.height / 2)
+            mouseMove(turned, 20, turned.height / 2 - 40)
+            countdown.start()
+            mouseRelease(turned, 20, turned.height / 2 - 40)
+            compare(countdown.running, true)
+            compare(page.settings.duration, 120)
+            compare(turned._number(turned._target), turned.value)
+        }
+
+        function test_flickIsNotCutShort() {
+            var turned = wheel(0, 1)
+            tryCompare(turned, "_position", turned._target)
+            turned._choose(turned._target + 10, 1000)
+            compare(page.settings.duration, 720)
+            wait(400)
+            verify(turned._position !== turned._target)
+            tryCompare(turned, "_position", turned._target)
+        }
+
+        function test_wheelsJumpWhenNotWatched() {
+            page.settings.sayLeft = true
+            countdown.start()
+            app.watched = false
+            root.now += 1000
+            tryCompare(wheels(0), "seconds", 119)
+            compare(wheels(0).animated, false)
+            tryCompare(wheel(0, 2), "_position", wheel(0, 2)._target, 100)
+        }
+
         function test_wheelsComeBackDuringACall() {
             block(true)
             countdown.start()
             root.now += 120000
             tryCompare(countdown, "done", true)
-            compare(wheels(0).visible, false)
+            compare(wheels(0).enabled, false)
             tryCompare(page.announcer, "speaking", false, 10000)
-            compare(wheels(0).visible, true)
+            compare(wheels(0).enabled, true)
             compare(notices().endNotice.shown, true)
         }
 
@@ -309,7 +358,7 @@ Item {
             root.now += 120000
             tryCompare(page.announcer, "speaking", true)
             withText(page, "Reset").clicked()
-            compare(wheels(0).visible, true)
+            compare(wheels(0).enabled, true)
         }
 
         function test_openingTheAppClearsTheCover() {
@@ -334,24 +383,41 @@ Item {
             var interval = find(page, function(child) { return child.text === "Interval" })
             var middle = timer.mapToItem(page, timer.width / 2, 0).x
             compare(Math.round(middle), Math.round(page.width / 2))
-            compare(interval.parent.shown, true)
+            page.settings.announceEvery = 7
             countdown.start()
-            compare(timer.visible, true)
-            compare(interval.parent.shown, false)
+            compare(timer.text, "Timer · 2 minutes")
+            compare(interval.text, "Interval · 7 seconds")
+            function units(set) {
+                return [0, 1, 2].map(function(index) { return wheels(set).children[index].children[1].text })
+            }
+            compare(units(0), ["hours", "minutes", "seconds"])
+            compare(units(1), ["h", "m", "s"])
+            countdown.reset()
+            compare(timer.text, "Timer")
+            compare(interval.text, "Interval")
         }
 
-        function test_wheelsOnlyBeforeTheStart() {
-            compare(wheels(0).visible, true)
-            compare(wheels(1).enabled, true)
+        function test_nothingMovesAtTheStart() {
+            function places() {
+                return [wheels(0), wheels(1), withText(page, "Reset")].map(function(item) {
+                    return item.mapToItem(page, 0, 0).y
+                })
+            }
+            var before = places()
             countdown.start()
-            compare(wheels(0).visible, false)
-            compare(wheels(1).enabled, false)
-            countdown.pause()
+            compare(places(), before)
             countdown.reset()
-            compare(wheels(0).visible, true)
             page.settings.announceEnabled = false
+            compare(places(), before)
+        }
+
+        function test_withoutAnnouncements() {
+            var text = find(page, function(child) { return child.text === "Speaks at the end" })
+            compare(text.visible, false)
+            page.settings.announceEnabled = false
+            compare(text.visible, true)
+            compare(wheels(1).parent.opacity, 0)
             compare(wheels(1).enabled, false)
-            verify(find(page, function(child) { return child.text === "Speaks at the end" }).visible)
         }
 
         function test_settingsWaitWhileRunning() {
@@ -359,16 +425,6 @@ Item {
             compare(item.enabled, true)
             countdown.start()
             compare(item.enabled, false)
-        }
-
-        function test_speaksEvery() {
-            countdown.start()
-            var line = find(page, function(child) {
-                return child.text !== undefined && String(child.text).indexOf("Runs for") >= 0
-            })
-            compare(line.text, "Runs for 2 minutes\nSpeaks every minute")
-            page.settings.announceEvery = 7
-            compare(line.text, "Runs for 2 minutes\nSpeaks every 7 seconds")
         }
 
         function test_about() {
@@ -390,9 +446,7 @@ Item {
             dialog.accept()
             compare(page.settings.sayLeft, true)
             compare(countdown.shownTime, "3:00")
-            verify(find(page, function(child) { return child.text === "3:00" }))
             verify(find(app.coverItem, function(child) { return child.text === "3:00" }))
-            verify(find(page, function(child) { return child.text === "Speaks every minute" }))
             block(true)
             countdown.start()
             passTime(60000)

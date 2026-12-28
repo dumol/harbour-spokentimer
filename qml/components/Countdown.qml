@@ -13,16 +13,28 @@ Item {
     readonly property bool done: _remaining === 0
     // Whether it would start from the beginning, so that the times can be set.
     // At the end, that is only once the end has been said.
-    readonly property bool ready: !_running && (done ? !speaking : _remaining === duration)
+    readonly property bool ready: !_running && (done ? !speaking : _rewound)
     property bool speaking: false
 
-    // What to show: the time left, or by default the time passed. Before the
+    // What to show: the time left, or otherwise the time passed. Before the
     // start it is the whole time in both cases.
     property bool showLeft: false
-    readonly property string shownTime: format(ready ? duration : showLeft ? _remaining
-                                                        : duration - Math.ceil(_remaining / 1000) * 1000)
-    readonly property real shownPart: ready ? (showLeft ? 1 : 0)
-                                            : (showLeft ? _remaining : duration - _remaining) / duration
+    readonly property int shownSeconds: ready ? duration / 1000
+                                              : showLeft ? _secondsLeft : duration / 1000 - _secondsLeft
+    readonly property string shownTime: format(shownSeconds * 1000)
+    // The same for the current interval. The last one may be cut short by the end.
+    readonly property int shownInterval: {
+        var interval = announceEvery / 1000
+        if (ready) {
+            return interval
+        }
+        var passed = (duration / 1000 - _secondsLeft) % interval
+        if (done && passed === 0) {
+            // Nothing follows, so the last interval stays complete.
+            passed = interval
+        }
+        return showLeft ? interval - passed : passed
+    }
 
     // The time passed that will be announced next.
     readonly property int nextAnnouncement: announceEnabled && announceEvery > 0
@@ -31,8 +43,7 @@ Item {
 
     readonly property int untilAnnouncement: nextAnnouncement - (duration - _remaining)
 
-    // Whether someone is looking at the ring, which then moves smoothly.
-    // Otherwise the time changes once a second, to save power.
+    // Whether someone is looking at the app. If not, the phone may sleep.
     property bool watched: true
 
     // Must not jump when the clock of the device is changed.
@@ -40,6 +51,9 @@ Item {
 
     property bool _running: false
     property int _remaining: duration
+    readonly property int _secondsLeft: Math.ceil(_remaining / 1000)
+    // Stays true while the duration is being changed.
+    property bool _rewound: true
     property int _announced: 0
     property double _endTime: 0
 
@@ -57,6 +71,7 @@ Item {
         if (done) {
             reset()
         }
+        _rewound = false
         _endTime = clock() + _remaining
         _running = true
     }
@@ -70,6 +85,7 @@ Item {
         _running = false
         _announced = 0
         _remaining = duration
+        _rewound = true
         rewound()
     }
 
@@ -114,7 +130,7 @@ Item {
     Timer {
         // Once a second, just when the time shown changes. Announcements are
         // due at whole seconds too, so they are not late.
-        interval: root.watched ? 33 : root._remaining % 1000 || 1000
+        interval: root._remaining % 1000 || 1000
         repeat: true
         running: root._running
         onTriggered: root.tick()
