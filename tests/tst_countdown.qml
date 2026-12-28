@@ -90,26 +90,32 @@ TestCase {
         compare(countdown.ready, true)
     }
 
-    function test_currentInterval() {
-        function current() {
-            return [countdown.currentInterval.passed, countdown.currentInterval.length]
-        }
+    function test_shownInterval_data() {
+        return [
+            // Before the start, at each of the times below, and at the end.
+            { tag: "passed", left: false, shown: [45, 0, 44, 0, 1, 0], atEnd: 30 },
+            { tag: "left", left: true, shown: [45, 45, 1, 45, 44, 45], atEnd: 15 }
+        ]
+    }
+
+    function test_shownInterval(data) {
         countdown.announceEvery = 45000
+        countdown.showLeft = data.left
         countdown.speaking = true
-        compare(current(), [0, 45])
+        var shown = [countdown.shownInterval]
         countdown.start()
-        advance(44)
-        compare(current(), [44, 45])
-        advance(1)
-        compare(current(), [0, 45])
-        advance(46)
-        // Cut short by the end, and complete there.
-        compare(current(), [1, 30])
-        advance(29)
+        var steps = [0, 44, 1, 1, 44]
+        for (var i = 0; i < steps.length; i++) {
+            advance(steps[i])
+            shown.push(countdown.shownInterval)
+        }
+        compare(shown, data.shown)
+        advance(30)
         compare(countdown.done, true)
-        compare(current(), [30, 30])
+        compare(countdown.shownInterval, data.atEnd)
         countdown.speaking = false
-        compare(current(), [0, 45])
+        compare(countdown.shownInterval, 45)
+        countdown.showLeft = false
     }
 
     function test_lastIntervalStaysComplete() {
@@ -117,8 +123,10 @@ TestCase {
         countdown.start()
         // In one go, as after a long sleep.
         advance(120)
-        compare(countdown.currentInterval.passed, 60)
-        compare(countdown.currentInterval.length, 60)
+        compare(countdown.shownInterval, 60)
+        countdown.showLeft = true
+        compare(countdown.shownInterval, 0)
+        countdown.showLeft = false
         countdown.speaking = false
     }
 

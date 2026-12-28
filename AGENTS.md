@@ -54,8 +54,7 @@ the cover and the voice always tell the same time, either left or passed.
 - **`Wheel.qml` handles the touch itself** and is not a `PathView`, because dragging
   down on the page also opens the menu.
 - **The main screen keeps its layout** when the timer starts. The same wheels set the
-  time and count it. The interval's wheel stands still, because two sets of
-  turning wheels were too much, and a thin line fills up below it.
+  times and count them.
 - **The `.desktop` file has no `OrganizationName` or `ApplicationName`**, because
   they made the system create needless nested folders in `~/.config`. The settings
   are in dconf, under `/apps/harbour-spokentimer`. Renaming a key there loses what

@@ -24,27 +24,4 @@ TestCase {
     function test_describe(data) {
         compare(Intervals.describe(data.time), data.tag)
     }
-
-    function test_shorten_data() {
-        return [
-            { tag: "5 s", time: 5 },
-            { tag: "1 min", time: 60 },
-            { tag: "1 min 30 s", time: 90 },
-            { tag: "1 h", time: 3600 },
-            { tag: "2 h 3 min 4 s", time: 7384 }
-        ]
-    }
-
-    function test_shorten(data) {
-        compare(Intervals.shorten(data.time), data.tag)
-    }
-
-    function test_choices() {
-        var common = Intervals.choices(0)
-        compare(common[0], 5)
-        compare(Intervals.choices(60), common)
-        var more = Intervals.choices(45)
-        compare(more.length, common.length + 1)
-        compare(more.slice(4, 7), [30, 45, 60])
-    }
 }

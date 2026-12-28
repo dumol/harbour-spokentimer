@@ -2,15 +2,11 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 
 // A wheel of numbers from 0 up, like on a combination lock. It can be dragged,
-// flicked, or tapped beside its middle.
+// flicked, or tapped above or below its middle.
 Item {
     id: root
 
-    // Shown instead of the numbers, if set.
-    property var names: null
-    property int count: names ? names.length : 60
-    // Whether it lies on its side and turns to the left and right.
-    property bool horizontal: false
+    property int count: 60
     // Never changed from in here. If a chosen number is not taken over, the wheel
     // turns back.
     property int value: 0
@@ -22,7 +18,7 @@ Item {
     // still be spinning towards the number then.
     signal chosen(int number)
 
-    readonly property real _step: horizontal ? width * 0.35 : pixelSize * 1.2
+    readonly property real _step: pixelSize * 1.2
     // The number in the middle, which counts on after a full turn and lies
     // between two numbers while the wheel turns.
     property real _position: 0
@@ -30,8 +26,8 @@ Item {
     property int _target: 0
 
     // Wide enough for a finger.
-    implicitWidth: horizontal ? pixelSize * 11 : Math.max(pixelSize * 1.5, Theme.itemSizeSmall)
-    implicitHeight: horizontal ? Math.max(pixelSize * 2, Theme.itemSizeSmall) : _step * 2.6
+    implicitWidth: Math.max(pixelSize * 1.5, Theme.itemSizeSmall)
+    implicitHeight: _step * 2.6
 
     function _shade(opacity) {
         var color = Theme.highlightColor
@@ -59,17 +55,16 @@ Item {
     function _choose(target, duration) {
         _spinTo(target, duration)
         chosen(_number(target))
-        _follow()
-    }
-
-    function _follow() {
         if (_number(_target) !== value) {
             _spinToValue()
         }
     }
 
-    onValueChanged: _follow()
-    onCountChanged: _follow()
+    onValueChanged: {
+        if (_number(_target) !== value) {
+            _spinToValue()
+        }
+    }
 
     Component.onCompleted: {
         spin.stop()
@@ -86,11 +81,7 @@ Item {
 
     // Lit in the middle, so that it looks round.
     Rectangle {
-        anchors.centerIn: parent
-        width: root.horizontal ? parent.height : parent.width
-        height: root.horizontal ? parent.width : parent.height
-        // Gradients only go from top to bottom in this version of Qt.
-        rotation: root.horizontal ? -90 : 0
+        anchors.fill: parent
         radius: Theme.paddingMedium
         // Fainter when it can't be turned by hand.
         opacity: !root.enabled ? 0.45 : mouseArea.pressed ? 1.0 : 0.8
@@ -117,15 +108,10 @@ Item {
                 readonly property real distance: position - root._position
                 readonly property int number: root._number(position)
 
-                width: root.horizontal ? root._step * 0.9 : root.width
-                height: root.horizontal ? root.height : implicitHeight
-                verticalAlignment: Text.AlignVCenter
-                x: (root.width - width) / 2 + (root.horizontal ? distance * root._step : 0)
-                y: (root.height - height) / 2 + (root.horizontal ? 0 : distance * root._step)
-                horizontalAlignment: Text.AlignHCenter
-                fontSizeMode: root.names ? Text.HorizontalFit : Text.FixedSize
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: (root.height - height) / 2 + distance * root._step
                 opacity: Math.max(0, 1 - 0.8 * Math.abs(distance))
-                text: root.names ? root.names[number] : (number < 10 ? "0" : "") + number
+                text: (number < 10 ? "0" : "") + number
                 font.pixelSize: root.pixelSize
                 color: Theme.highlightColor
             }
@@ -137,58 +123,51 @@ Item {
     MouseArea {
         id: mouseArea
 
-        // Along the way the wheel turns.
-        property real _pressAt
+        property real _pressY
         property real _pressPosition
         property bool _dragged
         property bool _flicked: false
         // Numbers per millisecond.
         property real _speed
-        property real _lastAt
+        property real _lastY
         property double _lastTime
 
         anchors.fill: parent
         preventStealing: true
 
-        function _at(mouse) {
-            return root.horizontal ? mouse.x : mouse.y
-        }
-
         onPressed: {
             // Stops the wheel after a flick. After a tap, this may be another tap.
             _dragged = _flicked && Math.abs(root._target - root._position) >= 1
             spin.stop()
-            _pressAt = _lastAt = _at(mouse)
+            _pressY = _lastY = mouse.y
             _pressPosition = root._position
             _speed = 0
             _lastTime = Date.now()
         }
 
         onPositionChanged: {
-            if (!_dragged && Math.abs(_at(mouse) - _pressAt) < Theme.paddingMedium) {
+            if (!_dragged && Math.abs(mouse.y - _pressY) < Theme.paddingMedium) {
                 return
             }
             if (!_dragged) {
                 // Starts from here, so that the wheel doesn't jump.
                 _dragged = true
-                _pressAt = _lastAt = _at(mouse)
+                _pressY = _lastY = mouse.y
             }
             var time = Date.now()
             if (time > _lastTime) {
-                var speed = (_lastAt - _at(mouse)) / root._step / (time - _lastTime)
+                var speed = (_lastY - mouse.y) / root._step / (time - _lastTime)
                 _speed = 0.4 * _speed + 0.6 * speed
                 _lastTime = time
-                _lastAt = _at(mouse)
+                _lastY = mouse.y
             }
-            root._position = _pressPosition + (_pressAt - _at(mouse)) / root._step
+            root._position = _pressPosition + (_pressY - mouse.y) / root._step
         }
 
         onReleased: {
             _flicked = _dragged
             if (!_dragged) {
-                var length = root.horizontal ? width : height
-                // Not a tap if the finger went off the wheel sideways.
-                var side = containsMouse ? Math.round((_at(mouse) - length / 2) / root._step) : 0
+                var side = Math.round((mouse.y - height / 2) / root._step)
                 if (side === 0) {
                     root._spinTo(root._target, 200)
                 } else {

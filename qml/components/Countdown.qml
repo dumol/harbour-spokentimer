@@ -22,15 +22,18 @@ Item {
     readonly property int shownSeconds: ready ? duration / 1000
                                               : showLeft ? _secondsLeft : duration / 1000 - _secondsLeft
     readonly property string shownTime: format(shownSeconds * 1000)
-    // The seconds passed in the current interval, and how many it has. The last one
-    // may be cut short by the end.
-    readonly property var currentInterval: {
-        var whole = duration / 1000
+    // The same for the current interval. The last one may be cut short by the end.
+    readonly property int shownInterval: {
         var interval = announceEvery / 1000
-        var passed = ready ? 0 : whole - _secondsLeft
-        // At the end nothing follows, so the last interval stays complete.
-        var start = Math.floor((passed === whole ? passed - 1 : passed) / interval) * interval
-        return { passed: passed - start, length: Math.min(interval, whole - start) }
+        if (ready) {
+            return interval
+        }
+        var passed = (duration / 1000 - _secondsLeft) % interval
+        if (done && passed === 0) {
+            // Nothing follows, so the last interval stays complete.
+            passed = interval
+        }
+        return showLeft ? interval - passed : passed
     }
 
     // The time passed that will be announced next.

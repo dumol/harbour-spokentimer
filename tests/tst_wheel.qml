@@ -22,16 +22,6 @@ Item {
         property var choices: []
     }
 
-    Wheel {
-        id: lying
-        width: 280
-        y: 300
-        horizontal: true
-        pixelSize: 30
-        names: ["a", "b", "c", "d", "e", "f"]
-        onChosen: value = number
-    }
-
     property bool accepts: true
 
     TestCase {
@@ -128,34 +118,6 @@ Item {
             compare(wheel.value, 10)
             tryCompare(wheel, "_position", wheel._target)
             compare(shown(), 10)
-        }
-
-        function test_lyingOnItsSide() {
-            compare(lying.count, 6)
-            var y = lying.height / 2
-            mouseClick(lying, 275, y)
-            compare(lying.value, 1)
-            tryCompare(lying, "_position", lying._target)
-            mouseClick(lying, 5, y)
-            compare(lying.value, 0)
-            tryCompare(lying, "_position", lying._target)
-            // To the left for the next ones.
-            mousePress(lying, 250, y)
-            for (var i = 1; i <= 10; i++) {
-                mouseMove(lying, 250 - 21 * i, y, 5)
-            }
-            wait(120)
-            mouseRelease(lying, 40, y)
-            compare(lying.value, 2)
-        }
-
-        function test_leavingTheWheelIsNoTap() {
-            var before = lying.value
-            mousePress(lying, 275, 20)
-            mouseMove(lying, 275, 60)
-            mouseMove(lying, 275, 90)
-            mouseRelease(lying, 275, 90)
-            compare(lying.value, before)
         }
     }
 }

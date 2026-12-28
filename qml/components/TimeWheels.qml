@@ -7,8 +7,11 @@ Row {
 
     // Never changed from in here, only by whoever receives chosen().
     property int seconds: 0
+    property int minimum: 1
     property int pixelSize: Theme.fontSizeHuge
     property bool animated: true
+    // Below the wheels for the hours, minutes and seconds.
+    property var labels: [qsTr("hours"), qsTr("minutes"), qsTr("seconds")]
 
     signal chosen(int seconds)
 
@@ -16,9 +19,9 @@ Row {
 
     Repeater {
         model: [
-            { unit: 3600, count: 24, label: qsTr("hours") },
-            { unit: 60, count: 60, label: qsTr("minutes") },
-            { unit: 1, count: 60, label: qsTr("seconds") }
+            { unit: 3600, count: 24 },
+            { unit: 60, count: 60 },
+            { unit: 1, count: 60 }
         ]
 
         Column {
@@ -27,12 +30,13 @@ Row {
                 animated: root.animated
                 count: modelData.count
                 value: Math.floor(root.seconds / modelData.unit) % modelData.count
-                onChosen: root.chosen(Math.max(1, root.seconds + (number - value) * modelData.unit))
+                onChosen: root.chosen(Math.max(root.minimum,
+                                               root.seconds + (number - value) * modelData.unit))
             }
 
             Label {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: modelData.label
+                text: root.labels[index]
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryHighlightColor
             }
