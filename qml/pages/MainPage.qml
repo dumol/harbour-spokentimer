@@ -10,15 +10,21 @@ Page {
     property var settings
     property var announcer
 
-    // Leaves enough time to finish speaking.
-    readonly property int minimumInterval: 5
+    // Stays among the choices when another one is taken, so that the wheel
+    // doesn't change while it turns.
+    property int _uncommonInterval: 0
+    readonly property int _interval: settings.announceEvery
+    readonly property var intervals: Intervals.choices(_uncommonInterval)
 
     allowedOrientations: Orientation.All
 
-    // The wheels only show the time that was set until they start to count.
-    function titled(title, seconds) {
-        return countdown.ready ? title : title + " · " + Intervals.describe(seconds)
+    function _keepInterval() {
+        if (intervals.indexOf(_interval) < 0) {
+            _uncommonInterval = _interval
+        }
     }
+
+    on_IntervalChanged: _keepInterval()
 
     function openSettings() {
         var dialog = pageStack.push(Qt.resolvedUrl("SettingsDialog.qml"), {
@@ -67,9 +73,10 @@ Page {
                 verticalAlignment: Text.AlignBottom
                 fontSizeMode: Text.HorizontalFit
                 color: Theme.secondaryHighlightColor
-                text: countdown.done && !countdown.ready
-                      ? qsTr("Time is up")
-                      : page.titled(qsTr("Timer"), settings.duration)
+                // The wheels only show the time that was set until they start to count.
+                text: countdown.ready ? qsTr("Timer")
+                                      : countdown.done ? qsTr("Time is up")
+                                                       : qsTr("Timer") + " · " + Intervals.describe(settings.duration)
             }
 
             TimeWheels {
@@ -86,7 +93,7 @@ Page {
                 }
             }
 
-            // Always as high as with the wheels, so that the buttons stay in place.
+            // Always as high as with the wheel, so that the buttons stay in place.
             Item {
                 width: parent.width
                 height: interval.height
@@ -100,26 +107,37 @@ Page {
                     enabled: settings.announceEnabled
 
                     Label {
-                        x: Theme.horizontalPageMargin
-                        width: parent.width - 2 * x
-                        horizontalAlignment: Text.AlignHCenter
-                        fontSizeMode: Text.HorizontalFit
+                        anchors.horizontalCenter: parent.horizontalCenter
                         color: Theme.secondaryHighlightColor
-                        text: page.titled(qsTr("Interval"), settings.announceEvery)
+                        text: qsTr("Interval")
                     }
 
-                    TimeWheels {
+                    // Stands still while the timer runs, only the line moves.
+                    Wheel {
+                        id: intervalWheel
+
                         anchors.horizontalCenter: parent.horizontalCenter
+                        width: Math.min(page.width, page.height) - 2 * Theme.horizontalPageMargin
+                        horizontal: true
                         pixelSize: Theme.fontSizeLarge
-                        minimum: page.minimumInterval
                         enabled: countdown.ready
-                        animated: countdown.watched
-                        seconds: countdown.shownInterval
+                        names: page.intervals.map(Intervals.shorten)
+                        value: Math.max(0, page.intervals.indexOf(settings.announceEvery))
                         onChosen: {
                             if (countdown.ready) {
-                                settings.announceEvery = seconds
+                                settings.announceEvery = page.intervals[number]
                             }
                         }
+                    }
+
+                    IntervalLine {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: intervalWheel.width
+                        enabled: !countdown.ready
+                        opacity: enabled ? 1 : 0
+                        running: countdown.running
+                        animated: countdown.watched
+                        progress: countdown.currentInterval
                     }
                 }
 

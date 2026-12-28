@@ -7,7 +7,6 @@ Row {
 
     // Never changed from in here, only by whoever receives chosen().
     property int seconds: 0
-    property int minimum: 1
     property int pixelSize: Theme.fontSizeHuge
     property bool animated: true
 
@@ -17,9 +16,9 @@ Row {
 
     Repeater {
         model: [
-            { unit: 3600, count: 24, label: qsTr("h") },
-            { unit: 60, count: 60, label: qsTr("min") },
-            { unit: 1, count: 60, label: qsTr("s") }
+            { unit: 3600, count: 24, label: qsTr("hours") },
+            { unit: 60, count: 60, label: qsTr("minutes") },
+            { unit: 1, count: 60, label: qsTr("seconds") }
         ]
 
         Column {
@@ -28,8 +27,7 @@ Row {
                 animated: root.animated
                 count: modelData.count
                 value: Math.floor(root.seconds / modelData.unit) % modelData.count
-                onChosen: root.chosen(Math.max(root.minimum,
-                                               root.seconds + (number - value) * modelData.unit))
+                onChosen: root.chosen(Math.max(1, root.seconds + (number - value) * modelData.unit))
             }
 
             Label {
