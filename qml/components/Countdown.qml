@@ -16,7 +16,7 @@ Item {
     readonly property bool ready: !_running && (done ? !speaking : _rewound)
     property bool speaking: false
 
-    // What to show: the time left, or by default the time passed. Before the
+    // What to show: the time left, or otherwise the time passed. Before the
     // start it is the whole time in both cases.
     property bool showLeft: false
     readonly property int shownSeconds: ready ? duration / 1000
@@ -28,7 +28,11 @@ Item {
         if (ready) {
             return interval
         }
-        var passed = duration / 1000 - _secondsLeft - _announced * interval
+        var passed = (duration / 1000 - _secondsLeft) % interval
+        if (done && passed === 0) {
+            // Nothing follows, so the last interval stays complete.
+            passed = interval
+        }
         return showLeft ? interval - passed : passed
     }
 
