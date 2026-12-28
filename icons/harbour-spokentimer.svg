@@ -7,11 +7,17 @@
   </defs>
   <!-- Sailfish base shape: a circle merged with a square corner, bottom left. -->
   <path fill="url(#base)" d="M0.3 84.277V43C0.3 19.417 19.417 0.3 43 0.3S85.7 19.417 85.7 43 66.583 85.7 43 85.7H1.723C0.937 85.7 0.3 85.063 0.3 84.277z"/>
+  <!-- The buttons of a stopwatch. -->
+  <g fill="none" stroke="#f9f8d9" stroke-linecap="round">
+    <path stroke-width="6" stroke-linecap="butt" d="M43 23v-8"/>
+    <path stroke-width="6.5" d="M36.5 14.5h13"/>
+    <path stroke-width="6" d="M60.06 28.55l3.68-4.08"/>
+  </g>
   <!-- The dial, with the first quarter gone. -->
-  <circle cx="43" cy="43" r="32.025" fill="#f9f8d9" fill-opacity="0.95"/>
-  <path fill="#ffb03b" d="M43 43V10.975A32.025 32.025 0 0 1 75.025 43z"/>
+  <circle cx="43" cy="47.5" r="26.5" fill="#f9f8d9"/>
+  <path fill="#ffb03b" d="M43 47.5V21A26.5 26.5 0 0 1 69.5 47.5z"/>
   <!-- A voice. -->
-  <g fill="none" stroke="#3a2470" stroke-width="6.5" stroke-linecap="round">
-    <path d="M25 39.5v7M34 33v20M43 26v34M52 33v20M61 39.5v7"/>
+  <g fill="none" stroke="#3a2470" stroke-width="5.4" stroke-linecap="round">
+    <path d="M27.8 44.5v6M35.4 39.25v16.5M43 33.5v28M50.6 39.25v16.5M58.2 44.5v6"/>
   </g>
 </svg>
