@@ -46,27 +46,29 @@ jobs:
           repository: sailfishos/sdk-harbour-rpmvalidator
           ref: f4f085718c419cae10a1102f9e6b9894fcc25f29
           path: validator
+      - name: Build the RPM with the Sailfish SDK
+        # A community image of the SDK. Its hash is given, so that it can't change
+        # unnoticed. The RPM works on all architectures, whichever builds it.
+        env:
+          IMAGE: "coderus/sailfishos-platform-sdk-i486:5.2.0.15\
+            @sha256:bb5eb31c233eff9f4e2bff71890afa0642e7b5b925f6ce4a22f79c12ea68a1b4"
+        run: |
+          mkdir build
+          git archive HEAD | tar -x -C build
+          # The user in the image is another one.
+          chmod -R a+rwX build
+          docker run --rm --network none -v "$PWD/build:/home/mersdk/build" \
+            -w /home/mersdk/build "$IMAGE" mb2 -t SailfishOS-5.2.0.15-i486 build
       - name: Install the RPM tools
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends rpm cpio
-      - name: Build the RPM
-        run: |
-          name=harbour-spokentimer
-          version=$(sed -n 's/^Version: *//p' "rpm/$name.spec")
-          mkdir -p build/SOURCES
-          git archive --prefix="$name-$version/" \
-            -o "build/SOURCES/$name-$version.tar.gz" HEAD
-          # Sailfish OS can't unpack Ubuntu's default compression.
-          rpmbuild -bb "rpm/$name.spec" \
-            --define "_topdir $PWD/build" \
-            --define "_binary_payload w6.gzdio"
       - name: Check the RPM against the Jolla Store rules
         working-directory: validator
-        run: bash ./rpmvalidation.sh ../build/RPMS/noarch/*.rpm
+        run: bash ./rpmvalidation.sh ../build/RPMS/*.rpm
       - uses: actions/upload-artifact@v7
         with:
-          path: build/RPMS/noarch/*.rpm
+          path: build/RPMS/*.rpm
           archive: false
           if-no-files-found: error
 
