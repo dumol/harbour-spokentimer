@@ -1,12 +1,12 @@
 Name:       harbour-spokentimer
 Summary:    Timer that says the time out loud
-Version:    2.0.0
+Version:    2.0.1
 Release:    1
 License:    MIT
 BuildArch:  noarch
 Source0:    %{name}-%{version}.tar.gz
 
-Requires:   sailfishsilica-qt5 >= 0.10.9
+Requires:   sailfishsilica-qt5
 Requires:   libsailfishapp-launcher
 Requires:   libkeepalive
 Requires:   nemo-qml-plugin-configuration-qt5

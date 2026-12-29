@@ -55,10 +55,13 @@ the cover and the voice always tell the same time, either left or passed.
   down on the page also opens the menu.
 - **The main screen keeps its layout** when the timer starts. The same wheels set the
   times and count them.
-- **The `.desktop` file has no `OrganizationName` or `ApplicationName`**, because
-  they made the system create needless nested folders in `~/.config`. The settings
-  are in dconf, under `/apps/harbour-spokentimer`. Renaming a key there loses what
-  users have saved.
+- **The `.desktop` file names an organization and an application**, because the
+  Jolla Store asks for both. The system creates folders with these names in
+  `~/.config`, `~/.cache` and `~/.local/share`, so don't change them. They stay
+  empty: the settings are in dconf, under `/apps/harbour-spokentimer`. Renaming a
+  key there loses what users have saved.
+- **`Requires` in the spec file have no versions**, which is another rule of the
+  Jolla Store.
 
 ## Checking a change
 

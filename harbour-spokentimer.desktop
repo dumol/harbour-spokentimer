@@ -6,4 +6,6 @@ Exec=sailfish-qml harbour-spokentimer
 Name=SpokenTimer
 
 [X-Sailjail]
+OrganizationName=io.github.dumol
+ApplicationName=harbour-spokentimer
 Permissions=Audio
