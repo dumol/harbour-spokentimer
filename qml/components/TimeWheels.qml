@@ -13,6 +13,10 @@ Row {
     // Below the wheels for the hours, minutes and seconds.
     property var labels: [qsTr("hours"), qsTr("minutes"), qsTr("seconds")]
 
+    // Whether a finger is on one of the wheels.
+    readonly property bool touched: _touches > 0
+    property int _touches: 0
+
     signal chosen(int seconds)
 
     spacing: Theme.paddingMedium
@@ -30,6 +34,7 @@ Row {
                 animated: root.animated
                 count: modelData.count
                 value: Math.floor(root.seconds / modelData.unit) % modelData.count
+                onTouchedChanged: root._touches += touched ? 1 : -1
                 onChosen: root.chosen(Math.max(root.minimum,
                                                root.seconds + (number - value) * modelData.unit))
             }

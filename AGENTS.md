@@ -52,7 +52,10 @@ the cover and the voice always tell the same time, either left or passed.
 - **Nothing is said late.** What could not be said during a call becomes a
   notification: one for the first loss, and one for the end if that is lost too.
 - **`Wheel.qml` handles the touch itself** and is not a `PathView`, because dragging
-  down on the page also opens the menu.
+  down on the page also opens the menu, and a swipe to the left opens the settings,
+  also when it starts on a wheel.
+- **The settings are an attached page**, to the right of the main page. They have no
+  "Save": every change counts at once, also while the timer runs.
 - **The main screen keeps its layout** when the timer starts. The same wheels set the
   times and count them.
 - **The `.desktop` file names an organization and an application**, because the
@@ -108,7 +111,7 @@ phrases such as "24 seconds", "50 minutes" and "15 minutes".
 
 The script cuts most words out of longer phrases, so that they sound natural when
 joined, and adds the pauses. A new voice needs a license that allows using it, an
-entry in `make_voice.py`, in `Voices.js` and in the menu in `SettingsDialog.qml`,
+entry in `make_voice.py`, in `Voices.js` and in the menu in `SettingsPage.qml`,
 and credits in both `README.md` and `AboutPage.qml`.
 
 ## Contributing

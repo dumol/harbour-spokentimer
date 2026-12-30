@@ -74,6 +74,19 @@ TestCase {
         compare(named, said)
     }
 
+    function test_nothingLateWhenTurnedOn() {
+        countdown.announceEvery = 30000
+        countdown.announceEnabled = false
+        countdown.start()
+        advance(70)
+        countdown.announceEnabled = true
+        compare(countdown.nextAnnouncement, 90000)
+        advance(1)
+        compare(said, [])
+        advance(19)
+        compare(said, [90])
+    }
+
     function test_shownTime() {
         compare(countdown.shownTime, "2:00")
         countdown.start()
