@@ -1,28 +1,18 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
-import "../components"
 import "../components/Phrases.js" as Phrases
 import "../components/Voices.js" as Voices
 
-Dialog {
-    id: dialog
+// To the right of the main page. Every change counts at once, also while the timer
+// runs. The times are set on the main page.
+Page {
+    id: page
 
-    // Set when the dialog opens, and read back on accept. The times are set on the
-    // main page.
-    property bool announceEnabled
-    property bool sayLeft
-    property string voice
+    property var countdown
+    property var settings
     property var announcer
 
     allowedOrientations: Orientation.All
-
-    onDone: {
-        if (result === DialogResult.Accepted) {
-            announceEnabled = announceSwitch.checked
-            sayLeft = leftSwitch.checked
-            voice = Voices.list[voiceBox.currentIndex].id
-        }
-    }
 
     SilicaFlickable {
         anchors.fill: parent
@@ -35,31 +25,36 @@ Dialog {
 
             width: parent.width
 
-            DialogHeader { acceptText: qsTr("Save") }
+            PageHeader { title: qsTr("Settings") }
 
             TextSwitch {
-                id: announceSwitch
                 text: qsTr("Speak along the way")
                 description: qsTr("Otherwise it speaks only when the time is up")
-                Component.onCompleted: checked = dialog.announceEnabled
+                automaticCheck: false
+                checked: settings.announceEnabled
+                onClicked: settings.announceEnabled = !settings.announceEnabled
             }
 
             TextSwitch {
-                id: leftSwitch
                 text: qsTr("Count down")
                 description: qsTr("Shows and says the time left, instead of the time passed")
-                Component.onCompleted: checked = dialog.sayLeft
+                automaticCheck: false
+                checked: settings.sayLeft
+                onClicked: settings.sayLeft = !settings.sayLeft
             }
 
             ComboBox {
-                id: voiceBox
-
                 label: qsTr("Voice")
-                currentIndex: Voices.indexOf(dialog.voice)
+                currentIndex: Voices.indexOf(settings.voice)
                 // In the order of Voices.list.
                 menu: ContextMenu {
                     MenuItem { text: Voices.list[0].name }
                     MenuItem { text: Voices.list[1].name }
+                }
+                onCurrentIndexChanged: {
+                    if (currentIndex >= 0) {
+                        settings.voice = Voices.list[currentIndex].id
+                    }
                 }
             }
 
@@ -68,9 +63,11 @@ Dialog {
             Button {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: qsTr("Test voice")
+                // It would get in the way of the announcements.
+                enabled: !countdown.running
                 onClicked: {
-                    dialog.announcer.say(Voices.list[voiceBox.currentIndex].id + " " + Phrases.time(60)
-                                         + (leftSwitch.checked ? " left" : ""), 0)
+                    announcer.say(settings.voice + " " + Phrases.time(60)
+                                  + (settings.sayLeft ? " left" : ""), 0)
                 }
             }
         }

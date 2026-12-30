@@ -14,6 +14,9 @@ Item {
     // Whether it turns to a new value, or shows it at once to save power.
     property bool animated: true
 
+    // The page must not scroll meanwhile.
+    readonly property alias touched: mouseArea.pressed
+
     // Sent once for every turn, right when the finger is lifted. The wheel may
     // still be spinning towards the number then.
     signal chosen(int number)
@@ -118,14 +121,15 @@ Item {
         }
     }
 
-    // Not a PathView, because dragging down also opens the pulley menu. This
-    // keeps the touch to itself from the start.
+    // Not a PathView, because this leaves swipes to the sides to the page, and keeps
+    // the touch to itself once the wheel turns.
     MouseArea {
         id: mouseArea
 
+        property real _pressX
         property real _pressY
         property real _pressPosition
-        property bool _dragged
+        property bool _dragged: false
         property bool _flicked: false
         // Numbers per millisecond.
         property real _speed
@@ -133,12 +137,13 @@ Item {
         property double _lastTime
 
         anchors.fill: parent
-        preventStealing: true
+        preventStealing: _dragged
 
         onPressed: {
             // Stops the wheel after a flick. After a tap, this may be another tap.
             _dragged = _flicked && Math.abs(root._target - root._position) >= 1
             spin.stop()
+            _pressX = mouse.x
             _pressY = _lastY = mouse.y
             _pressPosition = root._position
             _speed = 0
@@ -146,7 +151,8 @@ Item {
         }
 
         onPositionChanged: {
-            if (!_dragged && Math.abs(mouse.y - _pressY) < Theme.paddingMedium) {
+            if (!_dragged && (Math.abs(mouse.y - _pressY) < Theme.paddingMedium
+                              || Math.abs(mouse.y - _pressY) < Math.abs(mouse.x - _pressX))) {
                 return
             }
             if (!_dragged) {
@@ -166,8 +172,11 @@ Item {
 
         onReleased: {
             _flicked = _dragged
-            if (!_dragged) {
-                var side = Math.round((mouse.y - height / 2) / root._step)
+            _dragged = false
+            if (!_flicked) {
+                // A short swipe to the side is no tap.
+                var swiped = Math.abs(mouse.x - _pressX) >= Theme.paddingLarge
+                var side = swiped ? 0 : Math.round((mouse.y - height / 2) / root._step)
                 if (side === 0) {
                     root._spinTo(root._target, 200)
                 } else {
@@ -182,6 +191,9 @@ Item {
             root._choose(target, 200 + Math.min(1000, Math.abs(way) * 60))
         }
 
-        onCanceled: root._choose(Math.round(root._position), 200)
+        onCanceled: {
+            _dragged = false
+            root._choose(Math.round(root._position), 200)
+        }
     }
 }

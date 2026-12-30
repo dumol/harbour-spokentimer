@@ -420,11 +420,57 @@ Item {
             compare(wheels(1).enabled, false)
         }
 
-        function test_settingsWaitWhileRunning() {
-            var item = withText(page, "Settings")
-            compare(item.enabled, true)
+        function openSettings() {
+            app.pageStack.navigateForward()
+            return app.pageStack.currentPage
+        }
+
+        function test_settingsAreToTheRight() {
+            var settings = app.pageStack.nextPage(page)
+            verify(settings)
+            compare(openSettings(), settings)
+            app.pageStack.navigateBack()
+            compare(app.pageStack.currentPage, page)
+            // Still the same page, also after another one.
+            withText(page, "About").clicked()
+            app.pageStack.pop()
+            compare(app.pageStack.nextPage(page), settings)
+        }
+
+        function test_settingsCountAtOnce() {
             countdown.start()
-            compare(item.enabled, false)
+            root.now += 30000
+            tryCompare(countdown, "shownTime", "0:30")
+            var settings = openSettings()
+            compare(withText(settings, "Test voice").enabled, false)
+            var leftSwitch = withText(settings, "Count down")
+            leftSwitch.clicked()
+            compare(leftSwitch.checked, true)
+            compare(countdown.running, true)
+            compare(countdown.shownTime, "1:30")
+            leftSwitch.clicked()
+            compare(leftSwitch.checked, false)
+            compare(countdown.shownTime, "0:30")
+            var announceSwitch = withText(settings, "Speak along the way")
+            announceSwitch.clicked()
+            compare(announceSwitch.checked, false)
+            compare(page.settings.announceEnabled, false)
+            app.pageStack.navigateBack()
+        }
+
+        // Also over a wheel, which only turns when it is dragged up or down.
+        function test_wheelLeavesSwipesToThePage() {
+            var turned = wheel(0, 1)
+            tryCompare(turned, "_position", turned._target)
+            var y = turned.height - 5
+            mousePress(turned, 60, y)
+            for (var i = 1; i <= 10; i++) {
+                mouseMove(turned, 60 - 5 * i, y + i)
+            }
+            compare(turned._position, turned._target)
+            compare(turned.children[2].preventStealing, false)
+            mouseRelease(turned, 10, y + 10)
+            compare(page.settings.duration, 120)
         }
 
         function test_about() {
@@ -438,12 +484,8 @@ Item {
 
         function test_saysTheTimeLeft() {
             page.settings.duration = 180
-            withText(page, "Settings").clicked()
-            var dialog = app.pageStack.currentPage
-            var leftSwitch = find(dialog, function(child) { return child.text === "Count down" })
-            compare(leftSwitch.checked, false)
-            leftSwitch.checked = true
-            dialog.accept()
+            withText(openSettings(), "Count down").clicked()
+            app.pageStack.navigateBack()
             compare(page.settings.sayLeft, true)
             compare(countdown.shownTime, "3:00")
             verify(find(app.coverItem, function(child) { return child.text === "3:00" }))
@@ -459,18 +501,15 @@ Item {
         }
 
         function test_choosesTheVoice() {
-            withText(page, "Settings").clicked()
-            var dialog = app.pageStack.currentPage
-            var box = find(dialog, function(child) { return child.label === "Voice" })
+            var settings = openSettings()
+            var box = find(settings, function(child) { return child.label === "Voice" })
             compare(box.currentIndex, 0)
             box.currentIndex = 1
-            // Tried out before it is saved.
-            withText(dialog, "Test voice").clicked()
-            compare(page.announcer._speakPhrase, "john 1 minute")
-            compare(page.settings.voice, "emma")
-            tryCompare(page.announcer, "speaking", false, 10000)
-            dialog.accept()
             compare(page.settings.voice, "john")
+            withText(settings, "Test voice").clicked()
+            compare(page.announcer._speakPhrase, "john 1 minute")
+            tryCompare(page.announcer, "speaking", false, 10000)
+            app.pageStack.navigateBack()
             countdown.start()
             passTime(60000)
             compare(page.announcer._speakPhrase, "john 1 minute")
@@ -483,9 +522,9 @@ Item {
             tryCompare(page.announcer, "speaking", false, 10000)
             countdown.pause()
             tryCompare(page.announcer, "speaking", false, 10000)
-            withText(page, "Settings").clicked()
+            var settings = openSettings()
             block(true)
-            withText(app.pageStack.currentPage, "Test voice").clicked()
+            withText(settings, "Test voice").clicked()
             compare(page.announcer.speaking, true)
             compare(page.announcer._speakPhrase, "emma 1 minute")
             tryCompare(page.announcer, "speaking", false, 10000)

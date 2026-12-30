@@ -125,6 +125,12 @@ Item {
     }
 
     onDurationChanged: reset()
+    // What was due while announcements were off is not said late.
+    onAnnounceEnabledChanged: {
+        if (announceEvery > 0) {
+            _announced = Math.floor((duration - _remaining) / announceEvery)
+        }
+    }
     onWatchedChanged: tick()
 
     Timer {

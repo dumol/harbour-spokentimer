@@ -20,35 +20,27 @@ Page {
         return countdown.ready ? title : title + " · " + Intervals.describe(seconds)
     }
 
-    function openSettings() {
-        var dialog = pageStack.push(Qt.resolvedUrl("SettingsDialog.qml"), {
-            announceEnabled: settings.announceEnabled,
-            sayLeft: settings.sayLeft,
-            voice: settings.voice,
-            announcer: announcer
-        })
-        dialog.accepted.connect(function() {
-            settings.announceEnabled = dialog.announceEnabled
-            settings.sayLeft = dialog.sayLeft
-            settings.voice = dialog.voice
-            countdown.reset()
-        })
+    // One swipe away. Silica shows a dot in the corner for each side that has a page.
+    onStatusChanged: {
+        if (status === PageStatus.Active && pageStack.nextPage(page) === null) {
+            pageStack.pushAttached(Qt.resolvedUrl("SettingsPage.qml"), {
+                countdown: countdown,
+                settings: settings,
+                announcer: announcer
+            })
+        }
     }
 
     SilicaFlickable {
         anchors.fill: parent
         contentHeight: content.height + Theme.paddingLarge
+        // Dragging a wheel down must not open the menu.
+        interactive: !timerWheels.touched && !intervalWheels.touched
 
         PullDownMenu {
             MenuItem {
                 text: qsTr("About")
                 onClicked: pageStack.push(Qt.resolvedUrl("AboutPage.qml"))
-            }
-
-            MenuItem {
-                text: qsTr("Settings")
-                enabled: !countdown.running
-                onClicked: page.openSettings()
             }
         }
 
@@ -73,6 +65,8 @@ Page {
             }
 
             TimeWheels {
+                id: timerWheels
+
                 anchors.horizontalCenter: parent.horizontalCenter
                 pixelSize: Math.min(page.width, page.height) * 0.145
                 enabled: countdown.ready
@@ -109,6 +103,8 @@ Page {
                     }
 
                     TimeWheels {
+                        id: intervalWheels
+
                         anchors.horizontalCenter: parent.horizontalCenter
                         pixelSize: Theme.fontSizeLarge
                         labels: [qsTr("h"), qsTr("m"), qsTr("s")]
