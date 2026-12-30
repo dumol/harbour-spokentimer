@@ -7,10 +7,15 @@ For people contributing with the help of an AI tool, and for the tool itself.
 A timer for Sailfish OS that says the time out loud, written in pure QML and
 started by `sailfish-qml`, so nothing is compiled. The package works on every
 device, and should stay small. The most important rule for users: the main screen,
-the cover and the voice always tell the same time, either left or passed.
+the cover and the voice always tell the same time, either left (the default) or
+passed.
 
 - `qml/harbour-spokentimer.qml` connects everything and holds the settings.
+- `qml/pages` holds the main page, the settings to its right, and the About page,
+  which opens from the pull-down menu. `qml/cover` holds the cover.
 - `qml/components/Countdown.qml` keeps the time, without any user interface.
+- `TimeWheels.qml` shows and sets a time in hours, minutes and seconds, with three
+  of the wheels in `Wheel.qml`.
 - `Announcer.qml` plays the phrases that `Phrases.js` puts together.
 - `SuspendControl.qml`, `SteadyClock.qml` and `LostNotices.qml` deal with sleep,
   clock changes and phone calls.
@@ -53,9 +58,11 @@ the cover and the voice always tell the same time, either left or passed.
   notification: one for the first loss, and one for the end if that is lost too.
 - **`Wheel.qml` handles the touch itself** and is not a `PathView`, because dragging
   down on the page also opens the menu, and a swipe to the left opens the settings,
-  also when it starts on a wheel.
+  also when it starts on a wheel. A wheel only turns once the finger moves more up or
+  down than sideways, and the page can't scroll while a wheel is touched.
 - **The settings are an attached page**, to the right of the main page. They have no
-  "Save": every change counts at once, also while the timer runs.
+  "Save": every change counts at once, also while the timer runs. Silica draws the
+  dots in the corners that hint at the swipe.
 - **The main screen keeps its layout** when the timer starts. The same wheels set the
   times and count them.
 - **The `.desktop` file names an organization and an application**, because the
@@ -76,9 +83,9 @@ On Ubuntu 24.04, install `qtdeclarative5-dev-tools`, `qml-module-qtquick2`,
     QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QML_XHR_ALLOW_FILE_READ=1 \
         /usr/lib/qt5/bin/qmltestrunner -import tests/stubs -input tests
 
-The tests take about a minute and a half, and should print no warnings, except
-for a missing icon if the app is not installed. Add a test for what you change.
-Never skip or weaken one to make it pass.
+The tests take two to three minutes, and should print no warnings, except for a
+missing icon if the app is not installed. Add a test for what you change. Never skip
+or weaken one to make it pass.
 
 Build the RPM with `sfdk build` from the Sailfish SDK. Without the SDK, follow the
 `rpm` job in `.github/workflows/build.yml`, which also checks the package against
@@ -88,8 +95,9 @@ GitHub runs all of this on every push.
 Only a real phone shows how the app sounds and looks, and whether it works while
 the phone sleeps, is unplugged, or is in a call. Close the app before installing a
 new RPM, or the old version keeps running. Without a phone, the emulator in the SDK
-at least shows whether the app starts. Say in the pull request what was tested on a
-phone and what was not.
+at least shows whether the app starts. The stubs don't swipe between pages or open
+the menu, so try that on a phone too when you change the wheels or the pages. Say in
+the pull request what was tested on a phone and what was not.
 
 ## The voices
 
@@ -125,5 +133,7 @@ and credits in both `README.md` and `AboutPage.qml`.
   documentation, tests or tools change.
 - The titles of pull requests become the release notes, so write them for users.
   Pull requests that don't change the app get the label `not-in-release-notes`.
+- When the main screen or the settings look different, replace the pictures in
+  `screenshots` with new ones from a phone, 540 pixels wide.
 - Keep the README short, and texts in the app plain and brief.
 - Don't commit personal data, such as a private email address.
